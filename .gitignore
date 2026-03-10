@@ -1,0 +1,26 @@
+# Cloned repos (don't track upstream code)
+repos/
+
+# Large files
+docs/papers/spiral.pdf
+docs/papers/spiral_src/
+
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+
+# Training artifacts
+checkpoints/
+logs/
+data/
+*.pt
+*.bin
+*.safetensors
+
+# OS
+.DS_Store
+
+# Secrets
+.env

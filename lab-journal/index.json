@@ -1,0 +1,44 @@
+{
+  "project": "lab-journal",
+  "experiments": [
+    {
+      "id": "001",
+      "slug": "literature-survey",
+      "type": "exploration",
+      "status": "completed",
+      "conclusion_type": "insight",
+      "conclusion": "SPIRAL is the SOTA approach for self-play RL on TextArena; UnstableBaselines is the lightweight alternative. KuhnPoker single-game self-play already yields +8.7% avg reasoning improvement.",
+      "depends_on": [],
+      "tags": [
+        "survey",
+        "textarena",
+        "spiral",
+        "self-play",
+        "rl"
+      ],
+      "created": "2026-03-11",
+      "leads_to": [
+        "002"
+      ]
+    },
+    {
+      "id": "002",
+      "slug": "experiment-plan",
+      "type": "exploration",
+      "status": "completed",
+      "conclusion_type": "insight",
+      "conclusion": "Finalized experiment plan: adaptive game curriculum for multi-game self-play RL, 5 core experiments on 1.7B, ablation over 3 sampling strategies.",
+      "depends_on": [
+        "001"
+      ],
+      "tags": [
+        "plan",
+        "curriculum",
+        "sampling",
+        "adaptive"
+      ],
+      "created": "2026-03-11",
+      "leads_to": []
+    }
+  ]
+}
