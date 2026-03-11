@@ -1,0 +1,293 @@
+\begin{thebibliography}{41}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Abdulhai et~al.(2023)Abdulhai, White, Snell, Sun, Hong, Zhai, Xu, and
+  Levine]{abdulhai2023lmrl}
+Marwa Abdulhai, Isadora White, Charlie Snell, Charles Sun, Joey Hong, Yuexiang
+  Zhai, Kelvin Xu, and Sergey Levine.
+\newblock {LMRL} gym: Benchmarks for multi-turn reinforcement learning with
+  language models.
+\newblock \emph{arXiv preprint arXiv:2311.18232}, 2023.
+
+\bibitem[Bai et~al.(2022)Bai, Kadavath, Kundu, Askell, Kernion, Jones, Chen,
+  Goldie, Mirhoseini, McKinnon, et~al.]{bai2022constitutional}
+Yuntao Bai, Saurav Kadavath, Sandipan Kundu, Amanda Askell, Jackson Kernion,
+  Andy Jones, Anna Chen, Anna Goldie, Azalia Mirhoseini, Cameron McKinnon,
+  et~al.
+\newblock Constitutional {AI}: Harmlessness from {AI} feedback.
+\newblock \emph{arXiv preprint arXiv:2212.08073}, 2022.
+
+\bibitem[Beck(2008)]{beck2008combinatorial}
+J{\'o}zsef Beck.
+\newblock \emph{Combinatorial Games: Tic-Tac-Toe Theory}.
+\newblock Cambridge University Press, 2008.
+
+\bibitem[Bengio et~al.(2009)Bengio, Louradour, Collobert, and
+  Weston]{bengio2009curriculum}
+Yoshua Bengio, J{\'e}r{\^o}me Louradour, Ronan Collobert, and Jason Weston.
+\newblock Curriculum learning.
+\newblock In \emph{Proceedings of the 26th Annual International Conference on
+  Machine Learning}, pages 41--48, 2009.
+
+\bibitem[Chen et~al.(2024)Chen, Deng, Yuan, Ji, and Gu]{chen2024self}
+Zixiang Chen, Yihe Deng, Huizhuo Yuan, Kaixuan Ji, and Quanquan Gu.
+\newblock Self-play fine-tuning converts weak language models to strong
+  language models.
+\newblock \emph{arXiv preprint arXiv:2401.01335}, 2024.
+
+\bibitem[Cheng et~al.(2024)]{cheng2024selfplay}
+Yue Cheng et~al.
+\newblock Self-play preference optimization for language model alignment.
+\newblock \emph{arXiv preprint arXiv:2405.00675}, 2024.
+
+\bibitem[Cobbe et~al.(2021)Cobbe, Kosaraju, Bavarian, Chen, Jun, Kaiser,
+  Plappert, Tworek, Hilton, Nakano, Hesse, and Schulman]{cobbe2021gsm8k}
+Karl Cobbe, Vineet Kosaraju, Mohammad Bavarian, Mark Chen, Heewoo Jun, Lukasz
+  Kaiser, Matthias Plappert, Jerry Tworek, Jacob Hilton, Reiichiro Nakano,
+  Christopher Hesse, and John Schulman.
+\newblock Training verifiers to solve math word problems.
+\newblock \emph{arXiv preprint arXiv:2110.14168}, 2021.
+
+\bibitem[Costarelli et~al.(2024)Costarelli, Allen, Hauksson, Sodunke,
+  Hariharan, Cheng, Li, Clymer, and Yadav]{costarelli2024gamebench}
+Anthony Costarelli, Mat Allen, Roman Hauksson, Grace Sodunke, Suhas Hariharan,
+  Carlson Cheng, Wenjie Li, Joshua Clymer, and Arjun Yadav.
+\newblock {GameBench}: Evaluating strategic reasoning abilities of {LLM}
+  agents.
+\newblock \emph{arXiv preprint arXiv:2406.06613}, 2024.
+
+\bibitem[{DeepSeek-AI} et~al.(2025){DeepSeek-AI}, Guo, Yang, Zhang, Song,
+  et~al.]{deepseek2025r1}
+{DeepSeek-AI}, Daya Guo, Dejian Yang, Haowei Zhang, Junxiao Song, et~al.
+\newblock {DeepSeek-R1}: Incentivizing reasoning capability in {LLMs} via
+  reinforcement learning.
+\newblock \emph{Nature}, 2025.
+\newblock \doi{10.1038/s41586-025-09422-z}.
+
+\bibitem[Deng et~al.(2025)Deng, Zou, Ma, Luo, Cao, et~al.]{deng2025curriculum}
+Huilin Deng, Ding Zou, Rui Ma, Hongcheng Luo, Yang Cao, et~al.
+\newblock Boosting the generalization and reasoning of vision language models
+  with curriculum reinforcement learning.
+\newblock \emph{arXiv preprint arXiv:2503.07065}, 2025.
+
+\bibitem[Duan et~al.(2024)Duan, Zhang, Diffenderfer, Kailkhura, Sun,
+  Stengel-Eskin, Bansal, Chen, and Xu]{duan2024gtbench}
+Jinhao Duan, Renming Zhang, James Diffenderfer, Bhavya Kailkhura, Lichao Sun,
+  Elias Stengel-Eskin, Mohit Bansal, Tianlong Chen, and Kaidi Xu.
+\newblock {GTBench}: Uncovering the strategic reasoning limitations of {LLMs}
+  via game-theoretic evaluations.
+\newblock \emph{arXiv preprint arXiv:2402.12348}, 2024.
+
+\bibitem[Guertler et~al.(2025)Guertler, Cheng, Yu, Liu, Choshen, and
+  Tan]{guertler2025textarena}
+Leon Guertler, Bobby Cheng, Simon Yu, Bo~Liu, Leshem Choshen, and Cheston Tan.
+\newblock {TextArena}.
+\newblock \emph{arXiv preprint arXiv:2504.11442}, 2025.
+
+\bibitem[Hendrycks et~al.(2021)Hendrycks, Burns, Kadavath, Arora, Basart, Tang,
+  Song, and Steinhardt]{hendrycks2021measuring}
+Dan Hendrycks, Collin Burns, Saurav Kadavath, Akul Arora, Steven Basart, Eric
+  Tang, Dawn Song, and Jacob Steinhardt.
+\newblock Measuring mathematical problem solving with the {MATH} dataset.
+\newblock \emph{Advances in Neural Information Processing Systems}, 34, 2021.
+
+\bibitem[Hessel et~al.(2019)Hessel, Soyer, Espeholt, Czarnecki, Schmitt, and
+  Van~Hasselt]{hessel2019multi}
+Matteo Hessel, Hubert Soyer, Lasse Espeholt, Wojciech Czarnecki, Simon Schmitt,
+  and Hado Van~Hasselt.
+\newblock Multi-task deep reinforcement learning with {PopArt}.
+\newblock \emph{Proceedings of the AAAI Conference on Artificial Intelligence},
+  33:\penalty0 3796--3803, 2019.
+
+\bibitem[Hu et~al.(2021)Hu, Shen, Wallis, Allen-Zhu, Li, Wang, Wang, and
+  Chen]{hu2021lora}
+Edward~J Hu, Yelong Shen, Phillip Wallis, Zeyuan Allen-Zhu, Yuanzhi Li, Shean
+  Wang, Lu~Wang, and Weizhu Chen.
+\newblock {LoRA}: Low-rank adaptation of large language models.
+\newblock \emph{arXiv preprint arXiv:2106.09685}, 2021.
+
+\bibitem[Kuhn(1950)]{kuhn1950simplified}
+Harold~W Kuhn.
+\newblock A simplified two-person poker.
+\newblock \emph{Contributions to the Theory of Games}, 1:\penalty0 97--103,
+  1950.
+
+\bibitem[Kumar et~al.(2010)Kumar, Packer, and Koller]{kumar2010self}
+M~Pawan Kumar, Benjamin Packer, and Daphne Koller.
+\newblock Self-paced learning for latent variable models.
+\newblock \emph{Advances in Neural Information Processing Systems}, 23, 2010.
+
+\bibitem[Kwon et~al.(2023)Kwon, Li, Zhuang, Sheng, Zheng, Yu, Gonzalez, Zhang,
+  and Stoica]{kwon2023efficient}
+Woosuk Kwon, Zhuohan Li, Siyuan Zhuang, Ying Sheng, Lianmin Zheng, Cody~Hao Yu,
+  Joseph Gonzalez, Hao Zhang, and Ion Stoica.
+\newblock Efficient memory management for large language model serving with
+  {PagedAttention}.
+\newblock In \emph{Proceedings of the 29th Symposium on Operating Systems
+  Principles}, pages 611--626, 2023.
+
+\bibitem[Liu et~al.(2025)Liu, Guertler, Yu, Liu, Qi, Balcells, Liu, Tan, Shi,
+  Lin, Lee, and Jaques]{liu2025spiral}
+Bo~Liu, Leon Guertler, Simon Yu, Zichen Liu, Penghui Qi, Daniel Balcells,
+  Mickel Liu, Cheston Tan, Weiyan Shi, Min Lin, Wee~Sun Lee, and Natasha
+  Jaques.
+\newblock {SPIRAL}: Self-play on zero-sum games incentivizes reasoning via
+  multi-agent multi-turn reinforcement learning.
+\newblock \emph{arXiv preprint arXiv:2506.24119}, 2025.
+
+\bibitem[Nash(1950)]{nash1950bargaining}
+John~F Nash.
+\newblock The bargaining problem.
+\newblock \emph{Econometrica}, 18\penalty0 (2):\penalty0 155--162, 1950.
+
+\bibitem[{OpenAI}(2024)]{openai2024o1}
+{OpenAI}.
+\newblock Openai o1 system card.
+\newblock \emph{arXiv preprint arXiv:2412.16720}, 2024.
+
+\bibitem[{OpenAI} et~al.(2019){OpenAI}, Akkaya, Andrychowicz, Chociej, Litwin,
+  McGrew, Petron, Paino, Plappert, Powell, et~al.]{openai2019solving}
+{OpenAI}, Ilge Akkaya, Marcin Andrychowicz, Maciek Chociej, Mateusz Litwin, Bob
+  McGrew, Arthur Petron, Alex Paino, Matthias Plappert, Glenn Powell, et~al.
+\newblock Solving {Rubik's Cube} with a robot hand.
+\newblock \emph{arXiv preprint arXiv:1910.07113}, 2019.
+
+\bibitem[Oudeyer et~al.(2007)Oudeyer, Kaplan, and Hafner]{oudeyer2007intrinsic}
+Pierre-Yves Oudeyer, Frederic Kaplan, and Verena~V Hafner.
+\newblock Intrinsic motivation systems for autonomous mental development.
+\newblock \emph{IEEE Transactions on Evolutionary Computation}, 11\penalty0
+  (2):\penalty0 265--286, 2007.
+
+\bibitem[Ouyang et~al.(2022)Ouyang, Wu, Jiang, Almeida, Wainwright, Mishkin,
+  Zhang, Agarwal, Slama, Ray, et~al.]{ouyang2022training}
+Long Ouyang, Jeffrey Wu, Xu~Jiang, Diogo Almeida, Carroll Wainwright, Pamela
+  Mishkin, Chong Zhang, Sandhini Agarwal, Katarina Slama, Alex Ray, et~al.
+\newblock Training language models to follow instructions with human feedback.
+\newblock \emph{Advances in Neural Information Processing Systems},
+  35:\penalty0 27730--27744, 2022.
+
+\bibitem[Portelas et~al.(2020)Portelas, Colas, Weng, Hofmann, and
+  Oudeyer]{portelas2020automatic}
+R{\'e}my Portelas, C{\'e}dric Colas, Lilian Weng, Katja Hofmann, and
+  Pierre-Yves Oudeyer.
+\newblock Automatic curriculum learning for deep {RL}: A short survey.
+\newblock \emph{arXiv preprint arXiv:2003.04664}, 2020.
+
+\bibitem[Qi et~al.(2024)Qi, Liu, Iong, Lai, Sun, et~al.]{qi2024webrl}
+Zehan Qi, Xiao Liu, Iat~Long Iong, Hanyu Lai, Xueqiao Sun, et~al.
+\newblock {WebRL}: Training {LLM} web agents via self-evolving online
+  curriculum reinforcement learning.
+\newblock \emph{arXiv preprint arXiv:2411.02337}, 2024.
+
+\bibitem[Schaul et~al.(2015)Schaul, Quan, Antonoglou, and
+  Silver]{schaul2015prioritized}
+Tom Schaul, John Quan, Ioannis Antonoglou, and David Silver.
+\newblock Prioritized experience replay.
+\newblock \emph{arXiv preprint arXiv:1511.05952}, 2015.
+
+\bibitem[Shao et~al.(2024)Shao, Wang, Zhu, Xu, Song, Li, Zhang, Zhang, Li, Wu,
+  and Guo]{shao2024deepseekmath}
+Zhihong Shao, Peiyi Wang, Qihao Zhu, Runxin Xu, Junxiao Song, Xiao Li, Haowei
+  Zhang, Mingchuan Zhang, Y~K Li, Y~Wu, and Daya Guo.
+\newblock {DeepSeekMath}: Pushing the limits of mathematical reasoning in open
+  language models.
+\newblock \emph{arXiv preprint arXiv:2402.03300}, 2024.
+
+\bibitem[Silver et~al.(2016)Silver, Huang, Maddison, Guez, Sifre, Van
+  Den~Driessche, Schrittwieser, Antonoglou, Panneershelvam, Lanctot,
+  et~al.]{silver2016mastering}
+David Silver, Aja Huang, Chris~J Maddison, Arthur Guez, Laurent Sifre, George
+  Van Den~Driessche, Julian Schrittwieser, Ioannis Antonoglou, Veda
+  Panneershelvam, Marc Lanctot, et~al.
+\newblock Mastering the game of {Go} with deep neural networks and tree search.
+\newblock \emph{Nature}, 529\penalty0 (7587):\penalty0 484--489, 2016.
+
+\bibitem[Silver et~al.(2017)Silver, Schrittwieser, Simonyan, Antonoglou, Huang,
+  Guez, Hubert, Baker, Lai, Bolton, et~al.]{silver2017mastering}
+David Silver, Julian Schrittwieser, Karen Simonyan, Ioannis Antonoglou, Aja
+  Huang, Arthur Guez, Thomas Hubert, Lucas Baker, Matthew Lai, Adrian Bolton,
+  et~al.
+\newblock Mastering the game of {Go} without human knowledge.
+\newblock \emph{Nature}, 550\penalty0 (7676):\penalty0 354--359, 2017.
+
+\bibitem[Teh et~al.(2017)Teh, Bapst, Czarnecki, Quan, Kirkpatrick, Hadsell,
+  Heess, and Pascanu]{teh2017distral}
+Yee~Whye Teh, Victor Bapst, Wojciech~Marian Czarnecki, John Quan, James
+  Kirkpatrick, Raia Hadsell, Nicolas Heess, and Razvan Pascanu.
+\newblock Distral: Robust multitask reinforcement learning.
+\newblock \emph{Advances in Neural Information Processing Systems}, 30, 2017.
+
+\bibitem[Tesauro(1995)]{tesauro1995temporal}
+Gerald Tesauro.
+\newblock Temporal difference learning and {TD-Gammon}.
+\newblock \emph{Communications of the ACM}, 38\penalty0 (3):\penalty0 58--68,
+  1995.
+
+\bibitem[Wang et~al.(2025{\natexlab{a}})Wang, Yang, Zeng, Ren, Liu,
+  et~al.]{wang2025rlvr1shot}
+Yiping Wang, Qing Yang, Zhiyuan Zeng, Liliang Ren, Liyuan Liu, et~al.
+\newblock Reinforcement learning for reasoning in large language models with
+  one training example.
+\newblock \emph{arXiv preprint arXiv:2504.20571}, 2025{\natexlab{a}}.
+
+\bibitem[Wang et~al.(2025{\natexlab{b}})Wang, Wang, Wang, Zhang, Li, Yang, Jin,
+  Yu, Nguyen, Liu, Gottlieb, Lu, Cho, Wu, Fei-Fei, Wang, Choi, and
+  Li]{wang2025ragen}
+Zihan Wang, Kangrui Wang, Qineng Wang, Pingyue Zhang, Linjie Li, Zhengyuan
+  Yang, Xing Jin, Kefan Yu, Minh~Nhat Nguyen, Licheng Liu, Eli Gottlieb, Yiping
+  Lu, Kyunghyun Cho, Jiajun Wu, Li~Fei-Fei, Lijuan Wang, Yejin Choi, and
+  Manling Li.
+\newblock {RAGEN}: Understanding self-evolution in {LLM} agents via multi-turn
+  reinforcement learning.
+\newblock \emph{arXiv preprint arXiv:2504.20073}, 2025{\natexlab{b}}.
+
+\bibitem[Wen et~al.(2025)Wen, Cai, Xiao, He, An, Duan, Du, Liu,
+  et~al.]{wen2025lightr1}
+Liang Wen, Yunke Cai, Fenrui Xiao, Xin He, Qi~An, Zhenyu Duan, Yimin Du,
+  Junchen Liu, et~al.
+\newblock {Light-R1}: Curriculum {SFT}, {DPO} and {RL} for long {COT} from
+  scratch and beyond.
+\newblock \emph{Proceedings of the 63rd Annual Meeting of the ACL (Industry
+  Track)}, 2025.
+
+\bibitem[Williams(1992)]{williams1992simple}
+Ronald~J Williams.
+\newblock Simple statistical gradient-following algorithms for connectionist
+  reinforcement learning.
+\newblock \emph{Machine Learning}, 8\penalty0 (3--4):\penalty0 229--256, 1992.
+
+\bibitem[Wu et~al.(2025)]{wu2025agentrl}
+Yuxiang Wu et~al.
+\newblock {AgentRL}: Training language model agents with scalable multi-task
+  reinforcement learning.
+\newblock \emph{arXiv preprint arXiv:2510.04206}, 2025.
+
+\bibitem[Xie et~al.(2025)Xie, Ma, Lan, Yuille, and Xiao]{xie2025vigal}
+Yunfei Xie, Yi~Ma, Shiyi Lan, Alan~L Yuille, and Junfei Xiao.
+\newblock Play to generalize: Learning to reason through game play.
+\newblock \emph{arXiv preprint arXiv:2506.08011}, 2025.
+
+\bibitem[Yang et~al.(2025)Yang, Li, Yang, Zhang, Hui, et~al.]{yang2025qwen3}
+An~Yang, Anfeng Li, Baosong Yang, Beichen Zhang, Binyuan Hui, et~al.
+\newblock Qwen3 technical report.
+\newblock \emph{arXiv preprint arXiv:2505.09388}, 2025.
+
+\bibitem[Yuan et~al.(2024)Yuan, Pang, Cho, Sukhbaatar, Xu, and
+  Weston]{yuan2024selfrewarding}
+Weizhe Yuan, Richard~Yuanzhe Pang, Kyunghyun Cho, Sainbayar Sukhbaatar, Jing
+  Xu, and Jason Weston.
+\newblock Self-rewarding language models.
+\newblock \emph{arXiv preprint arXiv:2401.10020}, 2024.
+
+\bibitem[Zhao et~al.(2025)Zhao, Wu, Yue, Wu, Xu, Lin, Wang, Wu, Zheng, and
+  Huang]{zhao2025absolutezero}
+Andrew Zhao, Yiran Wu, Yang Yue, Tong Wu, Quentin Xu, Matthieu Lin, Shenzhi
+  Wang, Qingyun Wu, Zilong Zheng, and Gao Huang.
+\newblock Absolute zero: Reinforced self-play reasoning with zero data.
+\newblock \emph{arXiv preprint arXiv:2505.03335}, 2025.
+
+\end{thebibliography}
