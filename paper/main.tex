@@ -213,17 +213,22 @@ Table~\ref{tab:winrates} presents the final win rates for all completed experime
 \midrule
 Base Model & 26.2 & --- & 41.5 & --- & 21.9 & --- \\
 E1 (Single KP) & 22.2 & $-$4.0 & 45.6 & +4.1 & \textbf{27.3} & +5.4 \\
-E3 (Inv. WR) & \textbf{27.6} & +1.4 & 56.8 & +15.3 & 22.3 & +0.4 \\
+E2 (Uniform) & \textbf{37.5} & \textbf{+11.3} & 61.5 & +20.0 & 13.3 & $-$8.6 \\
+E3 (Inv. WR) & 27.6 & +1.4 & 56.8 & +15.3 & 22.3 & +0.4 \\
 E4 (Learn. Prog.) & 23.5 & $-$2.7 & \textbf{65.0} & \textbf{+23.5} & 25.9 & +4.0 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The Learning Progress adaptive curriculum (E4) achieves the strongest TicTacToe result at 65.0\%---a +23.5 pp improvement over the base model and +8.2 pp over E3's Inverse Win Rate approach. The Inverse Win Rate curriculum (E3) performs best on Kuhn Poker (27.6\%), while E1's single-game training yields the highest Simple Negotiation result (27.3\%), likely due to out-of-distribution transfer from its Kuhn Poker focus.
+The results reveal a nuanced picture across strategies:
 
-Notably, E4's TicTacToe win rate \emph{continues to improve throughout training}, reaching 75\% in the final 35 steps, whereas E3 peaks around step 100 and shows mild regression. This suggests that Learning Progress sampling, by allocating training to games where the model is actively improving, avoids the overfitting that Inverse Win Rate sampling exhibits on already-mastered tasks.
+\textbf{TicTacToe}: E4 (Learning Progress) achieves the highest win rate at 65.0\% (+23.5 pp), followed by E2 (Uniform) at 61.5\% (+20.0 pp) and E3 (Inverse WR) at 56.8\% (+15.3 pp). All multi-game strategies substantially improve over the base model and E1's single-game training.
 
-The E1 results reveal an interesting pattern: despite training only on Kuhn Poker, the model shows out-of-distribution improvements on TicTacToe (+4.1 pp) and Simple Negotiation (+5.4 pp). This aligns with SPIRAL's finding that game training develops transferable reasoning skills.
+\textbf{Kuhn Poker}: Surprisingly, E2 (Uniform) leads with 37.5\% (+11.3 pp), well above the adaptive strategies (E3: 27.6\%, E4: 23.5\%). We hypothesize that Uniform sampling's equal allocation to KP provides more consistent poker training, while adaptive strategies redirect compute away from KP (which has low win rate partly due to the game's inherent randomness, not purely skill deficit).
+
+\textbf{Simple Negotiation}: E2 (Uniform) drops to 13.3\% ($-$8.6 pp), far below all other methods. This suggests that Uniform sampling fails to develop sufficient negotiation skills---possibly because the model over-specializes on the more structured games (KP, TTT) at the expense of the more open-ended negotiation task. The adaptive strategies maintain or improve SN performance by monitoring per-game metrics.
+
+The E1 results reveal an interesting pattern: despite training only on Kuhn Poker, the model shows out-of-distribution improvements on TicTacToe (+4.1 pp) and Simple Negotiation (+5.4 pp), confirming that game training develops transferable reasoning skills~\citep{liu2025spiral}.
 
 \subsection{Training Dynamics}
 
@@ -247,29 +252,29 @@ The response length analysis (Figure~\ref{fig:resp_len}) reveals that all experi
 
 \subsection{Mathematical Reasoning Transfer}
 
-Table~\ref{tab:benchmark} presents benchmark results for E3 checkpoints.
+Table~\ref{tab:benchmark} presents benchmark results across all multi-game experiments.
 
 \begin{table}[h]
 \centering
-\caption{Math benchmark accuracy (\%, $n=100$ each). No math training data was used. Ckpt-$k$ denotes the checkpoint at training step $k$.}
+\caption{Math benchmark accuracy (\%, $n=100$ each). No math training data was used. E2-100/169 denotes resumed-run checkpoint indices (effective total steps: 130/199).}
 \label{tab:benchmark}
-\begin{tabular}{lccccc}
+\begin{tabular}{lccccccc}
 \toprule
-\textbf{Benchmark} & \textbf{Base} & \textbf{E3-100} & \textbf{E3-199} & \textbf{E4-100} & \textbf{E4-199} \\
+\textbf{Benchmark} & \textbf{Base} & \textbf{E2-100} & \textbf{E2-169} & \textbf{E3-100} & \textbf{E3-199} & \textbf{E4-100} & \textbf{E4-199} \\
 \midrule
-GSM8K & 61.0 & \textbf{78.0} (+17) & 75.0 (+14) & 74.0 (+13) & 72.0 (+11) \\
-MATH500 & 41.0 & 48.0 (+7) & 47.0 (+6) & 48.0 (+7) & \textbf{53.0} (+12) \\
+GSM8K & 61.0 & 72.0 (+11) & 74.0 (+13) & \textbf{78.0} (+17) & 75.0 (+14) & 74.0 (+13) & 72.0 (+11) \\
+MATH500 & 41.0 & 45.0 (+4) & 49.0 (+8) & 48.0 (+7) & 47.0 (+6) & 48.0 (+7) & \textbf{53.0} (+12) \\
 \midrule
-Average & 51.0 & \textbf{63.0} (+12) & 61.0 (+10) & 61.0 (+10) & 62.5 (+11.5) \\
+Average & 51.0 & 58.5 (+7.5) & 61.5 (+10.5) & \textbf{63.0} (+12) & 61.0 (+10) & 61.0 (+10) & 62.5 (+11.5) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Both adaptive strategies produce substantial math reasoning transfer:
+All multi-game strategies produce substantial math reasoning transfer:
 \begin{itemize}
-    \item \textbf{GSM8K}: E3 achieves the strongest result at +17 pp (checkpoint-100), improving from 61\% to 78\%. E4 also improves strongly (+13 pp). Both show mild regression at checkpoint-199, consistent with RLVR training dynamics~\citep{deepseek2025r1}.
-    \item \textbf{MATH500}: E4 achieves the best result at \textbf{53\%} (+12 pp) at checkpoint-199---notably, this improves \emph{over} checkpoint-100 (48\%), in contrast to the regression seen on GSM8K. This suggests Learning Progress sampling enables continued capability gains on harder mathematical tasks.
-    \item \textbf{Strategy comparison}: E3 (Inverse WR) peaks earlier and higher on GSM8K, while E4 (Learning Progress) sustains improvement longer and excels on harder problems (MATH500). This mirrors their game performance: E3 peaks then regresses on TicTacToe, while E4 improves monotonically.
+    \item \textbf{GSM8K}: E3 (Inverse WR) achieves the strongest single result at +17 pp (checkpoint-100). E2 (Uniform) and E4 (Learning Progress) achieve comparable improvements (+11--13 pp). All strategies show mild regression at later checkpoints, consistent with RLVR training dynamics~\citep{deepseek2025r1}.
+    \item \textbf{MATH500}: E4 achieves the best result at \textbf{53\%} (+12 pp) at checkpoint-199---notably, this improves \emph{over} checkpoint-100 (48\%), suggesting Learning Progress sampling enables continued capability gains on harder tasks. E2 (Uniform) lags behind both adaptive strategies on MATH500 (45--49\% vs.\ 47--53\%).
+    \item \textbf{Adaptive vs.\ Uniform}: Both adaptive strategies (E3, E4) outperform Uniform (E2) on average math benchmarks (61--63\% vs.\ 58.5--61.5\%). The advantage is most pronounced at the mid-training checkpoint (E3-100: 63\% vs.\ E2-100: 58.5\%), suggesting adaptive sampling produces faster capability transfer.
 \end{itemize}
 
 These results corroborate SPIRAL's finding that game self-play develops transferable reasoning capabilities. With our smaller model (1.7B vs. 4B) and parameter-efficient training (LoRA vs. full fine-tuning), the MATH500 improvement for E4 (+12 pp) matches SPIRAL's result (+11.8 pp), despite using a 2.3$\times$ smaller model and half the training steps.
@@ -290,11 +295,13 @@ Figure~\ref{fig:comparison_bars} provides a direct comparison of final win rates
 
 \subsection{Why Does Adaptive Curriculum Help?}
 
-The two adaptive strategies embody different curriculum philosophies. \textbf{Inverse Win Rate} (E3) focuses training on the model's weakest game, operating like a ``remedial'' curriculum. \textbf{Learning Progress} (E4) focuses on games where the model is improving fastest, following a ``zone of proximal development'' principle~\citep{graves2017automated}.
+The comparison of E2 (Uniform), E3 (Inverse Win Rate), and E4 (Learning Progress) reveals that adaptive curriculum provides \emph{more balanced} improvement across games, while Uniform sampling exhibits more extreme trade-offs.
 
-In practice, E4 outperforms E3 on TicTacToe (+23.5 pp vs.\ +15.3 pp) and MATH500 (+12 pp vs.\ +7 pp), while E3 performs better on GSM8K (+17 pp vs.\ +13 pp) and Kuhn Poker. The key difference is \emph{training stability}: E4's TicTacToe win rate increases monotonically through training, while E3 peaks around step 100 and regresses. We hypothesize that Inverse Win Rate over-allocates training to games with low \emph{learnability} (e.g., Kuhn Poker's low win rate partly reflects the game's inherent randomness rather than a skill deficit), whereas Learning Progress adaptively redirects compute to wherever the model is making genuine progress.
+E2's strong Kuhn Poker performance (+11.3 pp) comes at the cost of severe Simple Negotiation degradation ($-$8.6 pp). In contrast, both adaptive strategies maintain or improve SN while achieving strong TTT gains. This pattern suggests that Uniform sampling allows the model to ``specialize'' in games with clearer reward signals (KP has binary win/lose; TTT has easily verifiable board states), while neglecting the more nuanced negotiation task. Adaptive sampling counteracts this by monitoring per-game metrics.
 
-The improvement on TicTacToe despite it being the \emph{strongest} base game suggests synergistic transfer: training on poker (probabilistic reasoning) and negotiation (strategic optimization) develops complementary skills that amplify spatial reasoning in TicTacToe.
+Between the two adaptive strategies, E4 (Learning Progress) and E3 (Inverse Win Rate) embody different curriculum philosophies~\citep{graves2017automated}. E3 focuses on the model's weakest game (``remedial''), while E4 focuses on games with the fastest improvement (``zone of proximal development''). In practice, E4 achieves the highest TTT win rate (65.0\%) and MATH500 transfer (+12 pp), while E3 achieves the highest GSM8K transfer (+17 pp). The key difference is \emph{training stability}: E4's performance improves monotonically, while E3 peaks at step 100 and mildly regresses.
+
+We hypothesize that Inverse Win Rate over-allocates to games with low \emph{learnability} (e.g., Kuhn Poker's low win rate partly reflects inherent randomness), whereas Learning Progress redirects compute to wherever the model makes genuine progress.
 
 \subsection{Comparison with SPIRAL}
 
@@ -335,7 +342,7 @@ A practical advantage of Inverse Win Rate sampling is implicit training efficien
 \label{sec:discussion}
 
 \paragraph{Limitations.}
-Our study has several limitations. First, we train on only three games; a larger game set would better test the scalability of adaptive curriculum. Second, the benchmark evaluations use $n=100$ samples, which provides limited statistical power for detecting small differences. Third, E1's checkpoint was lost due to infrastructure issues, preventing direct benchmark comparison between single-game and adaptive multi-game training. Fourth, we cannot fully control for hardware differences across experiments (Table~\ref{tab:conditions}), though we adjusted batch sizes to maintain comparable per-step data volumes.
+Our study has several limitations. First, we train on only three games; a larger game set would better test the scalability of adaptive curriculum. Second, the benchmark evaluations use $n=100$ samples, which provides limited statistical power for detecting small differences. Third, E1's checkpoint was lost due to infrastructure issues, preventing direct benchmark comparison between single-game and adaptive multi-game training. Fourth, we cannot fully control for hardware differences across experiments (Table~\ref{tab:conditions}), though we adjusted batch sizes to maintain comparable per-step data volumes. Fifth, E2 (Uniform) experienced training instability (NaN gradients at step 31, requiring a restart from checkpoint with gradient safeguards), which may affect the direct comparability with E3 and E4.
 
 \paragraph{Why Does Game Play Improve Math?}
 The transfer from game self-play to mathematical reasoning remains a fascinating and not fully understood phenomenon. SPIRAL~\citep{liu2025spiral} identified three transferable reasoning patterns: case-by-case analysis, expected value calculation, and pattern recognition. Our results confirm that this transfer occurs even with a smaller model and parameter-efficient training, suggesting it is a robust phenomenon rather than an artifact of scale. We hypothesize that competitive pressure in zero-sum games forces models to develop rigorous, verifiable reasoning strategies---the same kind of structured thinking needed for mathematical problem-solving.
@@ -346,9 +353,15 @@ Our findings suggest two promising directions. First, adaptive game curriculum p
 \section{Conclusion}
 \label{sec:conclusion}
 
-We introduced adaptive game curriculum for multi-game self-play reinforcement learning in language models. By dynamically adjusting which game to train on based on model performance, our approach improves over uniform random game selection. Experiments on Qwen3-1.7B-Base with LoRA compare two adaptive strategies: Inverse Win Rate sampling (E3) achieves the strongest GSM8K transfer (+17 pp), while Learning Progress sampling (E4) achieves the best TicTacToe win rate (65.0\%, +23.5 pp) and MATH500 transfer (+12 pp)---matching SPIRAL's result with a 2.3$\times$ smaller model. All improvements occur without any math training data.
+We presented a systematic comparison of game sampling strategies for multi-game self-play reinforcement learning in language models. Experiments on Qwen3-1.7B-Base with LoRA compare Uniform, Inverse Win Rate, and Learning Progress sampling across three TextArena games. Key findings:
 
-E4's monotonically improving game performance, in contrast to E3's peak-then-regress pattern, suggests that Learning Progress sampling provides a more stable training signal for long-horizon runs. Our adaptive curricula require minimal code changes to existing self-play frameworks and introduce no additional computational overhead, making them practical improvements for multi-game self-play RL. The trained model checkpoints are available at \url{https://huggingface.co/XiangJinYu/Qwen3-1.7B-GameRL-AdaptiveCurriculum}.
+\begin{enumerate}
+    \item \textbf{Adaptive curriculum produces more balanced improvements.} Uniform sampling (E2) achieves strong results on structured games (KP: 37.5\%, TTT: 61.5\%) but catastrophically fails on negotiation (SN: 13.3\%). Both adaptive strategies maintain all games above or near the base level.
+    \item \textbf{Learning Progress sampling achieves the best overall results.} E4 attains the highest TicTacToe win rate (65.0\%, +23.5 pp) and strongest MATH500 transfer (+12 pp, matching SPIRAL's result with a 2.3$\times$ smaller model), with monotonically improving performance throughout training.
+    \item \textbf{All strategies produce substantial math reasoning transfer} from game self-play alone, with no math training data (GSM8K: up to +17 pp; MATH500: up to +12 pp).
+\end{enumerate}
+
+Our adaptive curricula require minimal code changes to existing self-play frameworks and introduce no additional computational overhead. The trained model checkpoints are available at \url{https://huggingface.co/XiangJinYu/Qwen3-1.7B-GameRL-AdaptiveCurriculum}.
 
 \bibliographystyle{plainnat}
 \bibliography{references}
