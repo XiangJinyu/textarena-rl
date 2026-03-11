@@ -9,17 +9,9 @@
       "conclusion_type": "insight",
       "conclusion": "SPIRAL is the SOTA approach for self-play RL on TextArena; UnstableBaselines is the lightweight alternative. KuhnPoker single-game self-play already yields +8.7% avg reasoning improvement.",
       "depends_on": [],
-      "tags": [
-        "survey",
-        "textarena",
-        "spiral",
-        "self-play",
-        "rl"
-      ],
+      "tags": ["survey", "textarena", "spiral", "self-play", "rl"],
       "created": "2026-03-11",
-      "leads_to": [
-        "002"
-      ]
+      "leads_to": ["002"]
     },
     {
       "id": "002",
@@ -28,15 +20,63 @@
       "status": "completed",
       "conclusion_type": "insight",
       "conclusion": "Finalized experiment plan: adaptive game curriculum for multi-game self-play RL, 5 core experiments on 1.7B, ablation over 3 sampling strategies.",
-      "depends_on": [
-        "001"
-      ],
+      "depends_on": ["001"],
+      "tags": ["plan", "curriculum", "sampling", "adaptive"],
+      "created": "2026-03-11",
+      "leads_to": ["003"]
+    },
+    {
+      "id": "003",
+      "slug": "e0-base-eval",
+      "type": "experiment",
+      "status": "completed",
+      "conclusion_type": "quantitative",
+      "conclusion": "1.7B base model produces 100% invalid actions with raw prompt (0% WR), but achieves KP 26.2%, TTT 41.5%, SN 21.9% with UB's qwen3-zs prompt template.",
+      "depends_on": ["002"],
+      "tags": ["eval", "baseline", "1.7b", "e0"],
+      "created": "2026-03-11",
+      "leads_to": ["004", "005"]
+    },
+    {
+      "id": "004",
+      "slug": "e1-single-game",
+      "type": "experiment",
+      "status": "completed",
+      "conclusion_type": "quantitative",
+      "conclusion": "Single-game KuhnPoker RL (199 steps): KP 22.2%, TTT 45.6% (OOD), SN 27.3% (OOD). Cross-game transfer confirmed. Checkpoint lost (container disk wiped).",
+      "depends_on": ["003"],
+      "tags": ["e1", "single-game", "kuhnpoker", "training"],
+      "created": "2026-03-11",
+      "leads_to": ["005"]
+    },
+    {
+      "id": "005",
+      "slug": "e3-adaptive-inverse-wr",
+      "type": "experiment",
+      "status": "completed",
+      "conclusion_type": "quantitative",
+      "conclusion": "Adaptive Inverse WR multi-game RL: KP 27.6%, TTT 56.8% (+15.3% over base), SN 22.3%. Math transfer: GSM8K 61->78%, MATH500 41->48%.",
+      "depends_on": ["002", "003"],
       "tags": [
-        "plan",
-        "curriculum",
-        "sampling",
-        "adaptive"
+        "e3",
+        "adaptive",
+        "inverse-wr",
+        "multi-game",
+        "training",
+        "benchmark"
       ],
+      "created": "2026-03-11",
+      "leads_to": ["006"]
+    },
+    {
+      "id": "006",
+      "slug": "benchmark-eval",
+      "type": "experiment",
+      "status": "completed",
+      "conclusion_type": "quantitative",
+      "conclusion": "Game RL self-play significantly boosts math reasoning: GSM8K 61->78% (+17), MATH500 41->48% (+7) at peak. No math training data used.",
+      "depends_on": ["005"],
+      "tags": ["benchmark", "gsm8k", "math500", "transfer", "reasoning"],
       "created": "2026-03-11",
       "leads_to": []
     }
