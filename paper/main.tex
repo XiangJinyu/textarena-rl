@@ -23,7 +23,7 @@
 \maketitle
 
 \begin{abstract}
-Recent work has shown that language models can develop transferable reasoning capabilities through self-play on zero-sum text games, without any human-curated training data. However, existing multi-game self-play frameworks~\citep{liu2025spiral} use \emph{uniform random sampling} to select which game to train on at each step, ignoring the model's varying proficiency across games. We propose \textbf{adaptive game curriculum}, a simple yet effective modification that dynamically adjusts the game sampling distribution based on the model's current performance. We implement and compare two curriculum strategies---\emph{Inverse Win Rate} (prioritizing the weakest game) and \emph{Learning Progress} (prioritizing the fastest-improving game)---against uniform sampling as a baseline. Training Qwen3-1.7B-Base with LoRA on three TextArena games (Kuhn Poker, TicTacToe, Simple Negotiation) for 200 self-play steps, we find that Inverse Win Rate adaptive sampling achieves a 56.8\% win rate on TicTacToe versus Gemini-2.0-Flash-Lite (+15.3 percentage points over the base model), substantially outperforming the single-game baseline (+4.1 pp). More strikingly, game-only self-play training transfers to mathematical reasoning: GSM8K accuracy improves from 61\% to 78\% (+17 points) and MATH500 from 41\% to 48\% (+7 points) \emph{without any math training data}. These results demonstrate that performance-aware game selection can enhance multi-game self-play RL and that the resulting reasoning improvements generalize well beyond the training domain.
+Recent work has shown that language models can develop transferable reasoning capabilities through self-play on zero-sum text games, without any human-curated training data. However, existing multi-game self-play frameworks~\citep{liu2025spiral} use \emph{uniform random sampling} to select which game to train on at each step, ignoring the model's varying proficiency across games. We propose \textbf{adaptive game curriculum}, a simple yet effective modification that dynamically adjusts the game sampling distribution based on the model's current performance. We implement and compare two curriculum strategies---\emph{Inverse Win Rate} (prioritizing the weakest game) and \emph{Learning Progress} (prioritizing the fastest-improving game)---against uniform sampling as a baseline. Training Qwen3-1.7B-Base with LoRA on three TextArena games (Kuhn Poker, TicTacToe, Simple Negotiation) for 200 self-play steps, we find that Learning Progress sampling achieves a 65.0\% TicTacToe win rate versus Gemini-2.0-Flash-Lite (+23.5 pp over base), while uniform sampling suffers catastrophic failure on negotiation ($-$8.6 pp). Adaptive strategies also produce more balanced improvements across all games. More strikingly, game-only self-play transfers to mathematical reasoning: GSM8K accuracy improves from 61\% to 78\% (+17 pp) and MATH500 from 41\% to 53\% (+12 pp) \emph{without any math training data}, matching SPIRAL's transfer results with a 2.3$\times$ smaller model. These results demonstrate that performance-aware game selection can enhance multi-game self-play RL and that the resulting reasoning improvements generalize broadly.
 \end{abstract}
 
 \section{Introduction}
@@ -49,11 +49,11 @@ We conduct a controlled ablation study on Qwen3-1.7B-Base with LoRA~\citep{hu202
 Our main findings are:
 
 \begin{enumerate}
-    \item \textbf{Adaptive curriculum improves multi-game self-play.} Inverse Win Rate sampling (E3) achieves 56.8\% TicTacToe win rate vs.\ Gemini-2.0-Flash-Lite, a +15.3 pp improvement over the base model---substantially better than single-game training (+4.1 pp).
+    \item \textbf{Adaptive curriculum produces more balanced improvements.} Uniform sampling achieves strong results on structured games but catastrophically degrades on negotiation ($-$8.6 pp). Both adaptive strategies maintain or improve all games, with Learning Progress sampling (E4) achieving the highest TicTacToe win rate (65.0\%, +23.5 pp).
     
-    \item \textbf{Game self-play transfers to mathematical reasoning without math data.} E3 improves GSM8K accuracy from 61\% to 78\% (+17 points) and MATH500 from 41\% to 48\% (+7 points), corroborating SPIRAL's findings on reasoning transfer at a smaller scale.
+    \item \textbf{Game self-play transfers to mathematical reasoning without math data.} All multi-game strategies improve GSM8K (up to +17 pp) and MATH500 (up to +12 pp). Adaptive strategies outperform uniform sampling on average benchmark scores, with Learning Progress achieving the strongest MATH500 result (+12 pp), matching SPIRAL's transfer at 2.3$\times$ smaller scale.
     
-    \item \textbf{Peak performance occurs at an intermediate checkpoint.} Checkpoint-100 slightly outperforms checkpoint-199, suggesting potential overfitting in later training stages and the value of early stopping or learning rate scheduling.
+    \item \textbf{Different adaptive strategies have complementary strengths.} Inverse Win Rate (E3) peaks earlier and achieves the best GSM8K result (+17 pp at step 100), while Learning Progress (E4) sustains improvement longer and excels on harder tasks (MATH500 +12 pp at step 199).
 \end{enumerate}
 
 \section{Related Work}
@@ -190,9 +190,9 @@ Hardware varied across experiments due to availability constraints (Table~\ref{t
 
 \subsection{Evaluation Protocol}
 
-\paragraph{Game Win Rates.} During training, models are periodically evaluated against Gemini-2.0-Flash-Lite on all three games. We report the overall win rate computed from all evaluation episodes across training, as well as sliding-window win rate curves to visualize learning dynamics.
+\paragraph{Game Win Rates.} During training, models are periodically evaluated against Gemini-2.0-Flash-Lite on all three games. We report the overall win rate computed from evaluation episodes in the final 30\% of training iterations.
 
-\paragraph{Math Benchmarks.} To assess reasoning transfer, we evaluate selected checkpoints on GSM8K~\citep{cobbe2021gsm8k} (grade-school math) and MATH500~\citep{hendrycks2021measuring} (competition-level math), using $n=100$ problems each. Evaluation uses vLLM~\citep{kwon2023efficient} with temperature 0.6 and a zero-shot prompt. We test the base model, checkpoint-100, and checkpoint-199 from E3.
+\paragraph{Math Benchmarks.} To assess reasoning transfer, we evaluate selected checkpoints on GSM8K~\citep{cobbe2021gsm8k} (grade-school math) and MATH500~\citep{hendrycks2021measuring} (competition-level math), using $n=100$ problems each. Evaluation uses vLLM~\citep{kwon2023efficient} with temperature 0.6 and a zero-shot prompt. We test checkpoint-100 and the final checkpoint from each multi-game experiment (E2, E3, E4).
 
 \section{Results}
 \label{sec:results}
