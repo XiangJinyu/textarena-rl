@@ -1,7 +1,7 @@
 # Experiment Plan: Adaptive Game Curriculum for Multi-Turn Self-Play RL
 
 > Created: 2026-03-11
-> Status: Pending execution
+> Status: In progress (E0/E1/E3 completed, E2/E4 running)
 
 ---
 
@@ -36,9 +36,12 @@ This is suboptimal because:
 
 ## 2. Hardware
 
-- **RunPod 3x L40S spot** ($1.20/h total, ~$29/24h)
-- 48GB VRAM per card, 144GB total
-- Ada Lovelace architecture
+Original plan was 3xL40S, but actual hardware used:
+
+- **E0/E1**: RunPod 1x A100 SXM 80GB ($1.39/h)
+- **E3/E4**: RunPod 3x A100 PCIe 80GB ($3.57/h)
+- **E2**: Vast.ai 2x H100 80GB HBM3
+- **Benchmark eval**: RunPod 3x A100 PCIe (vLLM on single GPU)
 
 ## 3. Software Stack
 

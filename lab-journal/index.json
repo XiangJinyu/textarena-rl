@@ -43,7 +43,7 @@
       "type": "experiment",
       "status": "completed",
       "conclusion_type": "quantitative",
-      "conclusion": "Single-game KuhnPoker RL (199 steps): KP 22.2%, TTT 45.6% (OOD), SN 27.3% (OOD). Cross-game transfer confirmed. Checkpoint lost (container disk wiped).",
+      "conclusion": "Single-game KuhnPoker RL (199 steps): KP 22.2% (base 26.2%), TTT 45.6% (base 41.5%, OOD +4.1%), SN 27.3% (base 21.9%, OOD +5.4%). Checkpoint lost.",
       "depends_on": ["003"],
       "tags": ["e1", "single-game", "kuhnpoker", "training"],
       "created": "2026-03-11",

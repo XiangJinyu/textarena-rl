@@ -2,12 +2,12 @@
 id: "003"
 slug: e0-base-eval
 type: exploration
-status: running
+status: completed
 created: 2026-03-11
-concluded:
+concluded: 2026-03-11
 depends_on: ["002"]
 conclusion_type: quantitative
-conclusion: "1.7B base model produces 100% invalid actions against Gemini — 0% win rate. Expected for raw base model without instruction tuning."
+conclusion: "1.7B base model produces 100% invalid actions with raw prompt (0% WR), but achieves KP 26.2%, TTT 41.5%, SN 21.9% with UB's qwen3-zs prompt template."
 tags: [eval, baseline, 1.7b, e0]
 commit: ""
 ---
@@ -20,6 +20,10 @@ Can Qwen3-1.7B-Base play TextArena games at all without any training?
 
 ## Method
 
+Two separate evaluations were conducted:
+
+### E0 Script (raw prompt)
+
 - Model: Qwen/Qwen3-1.7B-Base (no training, no instruction tuning)
 - Opponent: Gemini-2.0-Flash-Lite via OpenRouter
 - Games: KuhnPoker-v0-train, TicTacToe-v0-train, SimpleNegotiation-v0-train
@@ -27,27 +31,40 @@ Can Qwen3-1.7B-Base play TextArena games at all without any training?
 - vLLM 0.8.4, temperature=0.6, max_tokens=2048
 - Hardware: 1x A100 SXM 80GB
 
-## Evidence (partial — SimpleNegotiation still running)
+### UB Framework Pre-Training Eval (iteration=-1)
 
-| Game              | P0 WR   | P1 WR   | Avg WR  | Invalid |
-| ----------------- | ------- | ------- | ------- | ------- |
-| KuhnPoker         | 0.0%    | 0.0%    | 0.0%    | 60/60   |
-| TicTacToe         | 0.0%    | 0.0%    | 0.0%    | 60/60   |
-| SimpleNegotiation | pending | pending | pending | pending |
+- Same model, but using UB's `qwen3-zs` prompt template
+- Automatically run by UnstableBaselines before training starts
+- ~120 games per env, evaluated during E3 initialization
 
-All games resulted in invalid actions — the base model cannot produce correctly formatted actions (e.g. `[Bet]`, `[Check]`, etc.).
+## Evidence
+
+### E0 Script Results (raw prompt — no game-specific formatting)
+
+| Game              | P0 WR | P1 WR | Avg WR | Invalid |
+| ----------------- | ----- | ----- | ------ | ------- |
+| KuhnPoker         | 0.0%  | 0.0%  | 0.0%   | 60/60   |
+| TicTacToe         | 0.0%  | 0.0%  | 0.0%   | 60/60   |
+| SimpleNegotiation | 0.0%  | 0.0%  | 0.0%   | 60/60   |
+
+### UB Framework Results (qwen3-zs prompt template)
+
+| Game              | Win Rate | n   |
+| ----------------- | -------- | --- |
+| KuhnPoker         | 26.2%    | 126 |
+| TicTacToe         | 41.5%    | 118 |
+| SimpleNegotiation | 21.9%    | 128 |
+
+**The UB prompt template enables the base model to produce valid actions**, resulting in non-trivial win rates. This is the correct baseline for comparing against RL-trained models, since training also uses the same prompt template.
 
 ## Interpretation
 
-This is **expected and does not block RL training**:
+1. **Prompt template matters enormously**: The same base model goes from 0% (raw) to 26-42% (with UB prompt) — prompt engineering alone accounts for significant game-playing ability.
 
-1. Base models without instruction tuning don't know action format
-2. SPIRAL's Qwen3-4B-Base also starts with very low win rates
-3. UnstableBaselines has `RewardForFormat(1.5)` and `PenaltyForInvalidMove` to teach format
-4. Self-play RL training is specifically designed to teach both format AND strategy from scratch
+2. **Base model is not starting from zero**: With proper prompting, the 1.7B base model already has meaningful game-playing ability. RL training improves upon this baseline, not from scratch.
 
-The key question for E1 is: can the model learn format within the first ~20-50 training steps?
+3. **The correct baseline for RL comparison is the UB iteration=-1 data** (26.2%, 41.5%, 21.9%), not the E0 script's 0%. The E0 result demonstrates that prompt template design is critical, but is not a fair baseline for measuring RL improvement.
 
 ## Next
 
-- 004: E1 single-game KuhnPoker training — will show if 1.7B can learn
+- 004: E1 single-game KuhnPoker training

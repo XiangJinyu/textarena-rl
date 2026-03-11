@@ -7,7 +7,7 @@ created: 2026-03-11
 concluded: 2026-03-11
 depends_on: ["003"]
 conclusion_type: quantitative
-conclusion: "1.7B model trained on KuhnPoker self-play achieves 22.2% WR vs Gemini on KuhnPoker, 45.6% on TicTacToe (OOD), 27.3% on SimpleNegotiation (OOD). Massive improvement from 0% base."
+conclusion: "1.7B model trained on KuhnPoker self-play achieves 22.2% WR vs Gemini on KuhnPoker, 45.6% on TicTacToe (OOD), 27.3% on SimpleNegotiation (OOD). TTT +4.1% over base (41.5%), SN +5.4% over base (21.9%). Checkpoint lost (container disk wiped)."
 tags: [e1, training, kuhnpoker, self-play, baseline]
 commit: ""
 ---
@@ -32,11 +32,13 @@ Can Qwen3-1.7B-Base learn to play KuhnPoker through self-play RL, and does this 
 
 ### Win Rates vs Gemini-2.0-Flash-Lite (during training eval)
 
-| Game                    | Base (E0)        | After E1 Training | Delta  |
-| ----------------------- | ---------------- | ----------------- | ------ |
-| KuhnPoker (trained)     | 0% (all invalid) | **22.2%**         | +22.2% |
-| TicTacToe (OOD)         | 0% (all invalid) | **45.6%**         | +45.6% |
-| SimpleNegotiation (OOD) | 0% (all invalid) | **27.3%**         | +27.3% |
+| Game                    | Base (UB iter=-1) | After E1 Training | Delta |
+| ----------------------- | ----------------- | ----------------- | ----- |
+| KuhnPoker (trained)     | 26.2%             | **22.2%**         | -4.0% |
+| TicTacToe (OOD)         | 41.5%             | **45.6%**         | +4.1% |
+| SimpleNegotiation (OOD) | 21.9%             | **27.3%**         | +5.4% |
+
+Note: Base model WR uses E3's iteration=-1 data (UB qwen3-zs prompt, n=118-128 per game). E0 script with raw prompt showed 0% (100% invalid actions), but that is not a fair comparison since training uses UB's prompt template.
 
 ### Training Metrics
 
@@ -50,11 +52,11 @@ Can Qwen3-1.7B-Base learn to play KuhnPoker through self-play RL, and does this 
 
 1. **Self-play works on 1.7B**: Even a 1.7B base model can learn game-playing through self-play RL — this is novel (SPIRAL only tested >=4B).
 
-2. **Cross-game transfer is real**: The model was only trained on KuhnPoker but achieved 45.6% WR on TicTacToe — near competitive with Gemini on an unseen game. This validates SPIRAL's finding that game training transfers general reasoning.
+2. **Cross-game transfer is real**: The model was only trained on KuhnPoker but achieved 45.6% WR on TicTacToe (+4.1% over base) and 27.3% on SimpleNeg (+5.4% over base) — improvement on unseen games.
 
-3. **Format learning succeeded**: Base model started with 100% invalid actions (E0). After training, it learned to produce valid actions in the correct format.
+3. **KuhnPoker WR slightly decreased**: Trained on KP but WR went from 26.2% to 22.2% (-4.0%). This may be within noise (small sample sizes: base n=126 from E3, E1 n=72), or suggests the training reward signal didn't perfectly align with winning.
 
-4. **22.2% vs Gemini on KuhnPoker is reasonable**: The model is still weaker than Gemini (a much larger model), but going from 0% to 22% is significant improvement.
+4. **Checkpoint lost**: E1 model checkpoint was on container disk (`/root/outputs/`) which was wiped when the A100 SXM pod restarted. Only training logs and eval data survived locally. Cannot run benchmark eval on E1.
 
 ## Next
 
