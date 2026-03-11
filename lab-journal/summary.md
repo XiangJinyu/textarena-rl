@@ -143,10 +143,15 @@ The win-rate curves and response-length curves start at different values for E1 
 - E1 checkpoint lost — cannot run benchmark eval on single-game RL model
 - E5 (Uncertainty sampling) deprioritized — E2/E3/E4 provide sufficient comparison for the paper
 
-## Current Training/Eval Progress (as of 2026-03-12 01:30 UTC+8)
+## Current Status (as of 2026-03-12 05:30 UTC+8)
 
-- **E4 benchmark**: Running on RunPod 3xA100 — ckpt-100 GSM8K in progress, then ckpt-100 MATH500, ckpt-199 GSM8K, ckpt-199 MATH500 (ETA ~40min total)
-- **E2** (2xH100 Vast.ai): **step 45/170** (resumed from ckpt-30), 1 NaN skip so far, ETA ~2.5h
+**ALL EXPERIMENTS AND BENCHMARKS COMPLETE.**
+
+- E2 training finished: 170 steps (30+170=200 effective), 2 NaN skips total
+- E2 benchmark done: GSM8K 72/74% (ckpt-100/169), MATH500 45/49%
+- E4 benchmark done: GSM8K 74/72% (ckpt-100/199), MATH500 48/53%
+- Paper fully updated with all 4 experiments + appendix
+- HuggingFace model card updated with E2 + E4 adapters
 
 ## Paper Status
 
@@ -158,15 +163,18 @@ The win-rate curves and response-length curves start at different values for E1 
 
 ## Remaining Work
 
-1. ~~Investigate E2 NaN~~ DONE — fixed, resumed
-2. ~~E4 training~~ DONE — 199 steps completed
-3. ~~Backup E4 data~~ DONE — volume + local
-4. ~~Extract E4 data locally~~ DONE — logs, 5 checkpoints, 820 eval CSVs
-5. ~~E4 analysis + figures~~ DONE — all plots generated
-6. **Wait for E4 benchmark** (ckpt-100 + ckpt-199, GSM8K + MATH500) — running now
-7. **Wait for E2 to finish** (~2.5h), extract data, run analysis
-8. Update paper with E2/E4 results, regenerate all figures
-9. **Stop A100 SXM pod** (8gtmbb4voxsy3s) — no longer needed, save $1.39/h
+All major tasks completed:
+
+1. ~~Investigate E2 NaN~~ DONE
+2. ~~E4 training~~ DONE
+3. ~~E4 benchmark~~ DONE — GSM8K 74/72%, MATH500 48/53%
+4. ~~E2 training~~ DONE — 170 steps, 2 NaN skips
+5. ~~E2 benchmark~~ DONE — GSM8K 72/74%, MATH500 45/49%
+6. ~~Paper update~~ DONE — all 4 experiments, appendix added
+7. ~~HuggingFace model card~~ DONE — E2+E4 adapters uploaded
+8. **Stop A100 SXM pod** (8gtmbb4voxsy3s) — no longer needed
+9. **Stop Vast.ai pod** — E2 complete, no longer needed
+10. Compile final PDF
 
 ## Infrastructure Notes
 

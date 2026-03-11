@@ -366,4 +366,60 @@ Our adaptive curricula require minimal code changes to existing self-play framew
 \bibliographystyle{plainnat}
 \bibliography{references}
 
+\appendix
+
+\section{Early vs.\ Late Training Performance}
+\label{app:early_late}
+
+Table~\ref{tab:early_late} compares game win rates in the first and second halves of training for each experiment, providing insight into learning dynamics across strategies.
+
+\begin{table}[h]
+\centering
+\caption{Early (first half) vs.\ Late (second half) game win rates (\%) during training. $\Delta$ shows the change from early to late. Positive values indicate improvement; negative values indicate regression.}
+\label{tab:early_late}
+\begin{tabular}{llrrr}
+\toprule
+\textbf{Experiment} & \textbf{Game} & \textbf{Early (\%)} & \textbf{Late (\%)} & \textbf{$\Delta$} \\
+\midrule
+\multirow{3}{*}{E1 (Single KP)}
+& KuhnPoker & 7.7 & 43.8 & +36.1 \\
+& TicTacToe & 56.0 & 53.3 & $-$2.7 \\
+& SimpleNeg. & 26.1 & 36.4 & +10.3 \\
+\midrule
+\multirow{3}{*}{E2 (Uniform)}
+& KuhnPoker & 31.8 & 33.3 & +1.5 \\
+& TicTacToe & 65.0 & 56.5 & $-$8.5 \\
+& SimpleNeg. & 36.4 & 25.9 & $-$10.4 \\
+\midrule
+\multirow{3}{*}{E3 (Inv.\ WR)}
+& KuhnPoker & 25.0 & 32.4 & +7.4 \\
+& TicTacToe & 66.0 & 75.3 & +9.3 \\
+& SimpleNeg. & 15.1 & 26.7 & +11.6 \\
+\midrule
+\multirow{3}{*}{E4 (Learn.\ Prog.)}
+& KuhnPoker & 15.6 & 26.9 & +11.4 \\
+& TicTacToe & 55.4 & 59.4 & +4.0 \\
+& SimpleNeg. & 22.7 & 27.1 & +4.3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Several patterns emerge:
+
+\begin{itemize}
+    \item \textbf{E2 (Uniform) shows late-stage regression} on both TicTacToe ($-$8.5 pp) and Simple Negotiation ($-$10.4 pp), suggesting overfitting or catastrophic forgetting without adaptive guidance. This contrasts with both adaptive strategies, which improve on all games in the second half.
+    \item \textbf{E3 (Inv.\ WR) shows the strongest late-stage improvements}, particularly on TicTacToe (+9.3 pp) and Simple Negotiation (+11.6 pp), consistent with its strategy of focusing on weaker games.
+    \item \textbf{E4 (Learn.\ Prog.) shows moderate, balanced improvement} across all three games (+4.0 to +11.4 pp), consistent with its strategy of allocating to wherever progress is being made.
+    \item \textbf{E1 (Single KP)} shows a dramatic KuhnPoker improvement (+36.1 pp) as expected for single-game training, with stable OOD performance on TTT and SN.
+\end{itemize}
+
+\section{NaN Gradient Instability in E2}
+\label{app:nan}
+
+E2 (Uniform sampling) experienced training instability: at step 31, a single mini-batch produced a NaN loss value. Because the framework accumulates gradients across 64 mini-steps before applying gradient clipping, the NaN propagated through all accumulated gradients and corrupted all 196 LoRA parameter tensors in a single optimizer step.
+
+We resolved this by: (1) patching the training loop to detect NaN losses in individual mini-steps and skip the entire optimizer step when detected, (2) increasing gradient clipping from 0.2 to 1.0, and (3) resuming from the last clean checkpoint (iteration-30). The resumed training completed successfully with only 2 NaN-skip events across 170 additional steps.
+
+This instability is noteworthy because E3 and E4 (both running on different hardware with larger batch sizes) did not experience NaN issues. We hypothesize that the smaller batch size in E2 (64 vs.\ 128) amplifies the influence of outlier samples, making the training more susceptible to gradient explosion.
+
 \end{document}
