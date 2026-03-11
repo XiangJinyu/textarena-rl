@@ -45,10 +45,11 @@ Original plan was 3xL40S, but actual hardware used:
 
 ## 3. Software Stack
 
-- **Framework**: UnstableBaselines (pip install unstable-rl)
-- **Environments**: TextArena v0.6.9 (pip install textarena)
-- **Inference**: vLLM (bundled with unstable-rl)
-- **Tracking**: Weights & Biases
+- **Framework**: UnstableBaselines 0.2.2 (pip install unstable-rl)
+- **Environments**: TextArena 0.7.4 (pip install textarena)
+- **Inference**: vLLM 0.8.4
+- **Tracking**: Built-in UB tracker (W&B disabled, wandb_project=None)
+- **Key packages**: PyTorch 2.6 cu124, transformers 4.51.3, cachetools 5.5.2, pyzmq 26.2.1
 
 ## 4. Model
 
@@ -71,26 +72,28 @@ vLLM:
   max_loras: 8
   max_model_len: 8192
 
-Training:
+Training (actual configs varied by hardware):
   learner: REINFORCELearner
-  batch_size: 384
   mini_batch_size: 1
   learning_rate: 1e-5
   grad_clip: 0.2
   num_train_steps: 200
-  num_train_workers: 384
-  num_eval_workers: 16
   activation_checkpointing: true
   gradient_checkpointing: true
 
+  E1 (1xA100):  batch=64,  workers=16,  eval_workers=2,  num_gpus=0.5
+  E2 (2xH100):  batch=64,  workers=32,  eval_workers=4,  num_gpus=0.5
+  E3 (3xA100):  batch=128, workers=128, eval_workers=8,  num_gpus=0.5
+  E4 (3xA100):  batch=128, workers=128, eval_workers=8,  num_gpus=0.5
+
 Reward Transforms:
-  final: RoleAdvantageByEnvFormatter(tau=0.001)
+  final: RoleAdvantageByEnvFormatter()
   step: RewardForFormat(1.5) + PenaltyForInvalidMove(1.0, -1.0)
   sampling: NormalizeRewardsByEnv(True)
 
 Games (multi-game experiments):
   train: [KuhnPoker-v0-train, TicTacToe-v0-train, SimpleNegotiation-v0-train]
-  eval: [KuhnPoker-v0-train, TicTacToe-v0-train, SimpleTak-v0-train]
+  eval: [KuhnPoker-v0-train, TicTacToe-v0-train, SimpleNegotiation-v0-train]
 
 Eval Opponents:
   - google/gemini-2.0-flash-lite-001
@@ -154,9 +157,9 @@ Prompt Template: qwen3-zs
 
 ### Post-Training (manual, per experiment)
 
-- In-domain win rates: KuhnPoker, TicTacToe, SimpleNegotiation (100 games each vs gemini-flash-lite)
-- OOD win rates: PigDice, ConnectFour (50 games each vs gemini-flash-lite)
-- MATH500 pass@1 (via lm-evaluation-harness, zero-shot)
+- In-domain win rates: KuhnPoker, TicTacToe, SimpleNegotiation (evaluated during training by UB)
+- Math benchmarks: GSM8K (n=100) + MATH500 (n=100) via custom eval_benchmark.py with vLLM
+- ~~OOD win rates: PigDice, ConnectFour~~ (not implemented — time constraint)
 
 ### Metrics to Report
 
@@ -256,21 +259,30 @@ class UncertaintySampler:
 
 ## 9. Timeline
 
+Original plan (serial):
+
 ```
-[T+0.0h]   Start RunPod 3xL40S, install env
-[T+1.0h]   E0: base model eval
-[T+1.5h]   E1 start: single-game baseline  |  code adaptive samplers
-[T+4.5h]   E1 done → E2 start: uniform multi-game baseline
-[T+7.5h]   E2 done → E3 start: inverse win rate
-[T+10.5h]  E3 done → E4 start: learning progress
-[T+13.5h]  E4 done → E5 start: uncertainty (if time permits)
-[T+16.5h]  All training done
-[T+16.5h]  Final evals: all checkpoints on games + MATH500 (~2h)
-[T+18.5h]  Analysis + visualization (~1h)
-[T+19.5h]  LaTeX paper writing (~3-4h)
-[T+23h]    Done
-[T+23h+]   Optional: 4B final run with best config
+[T+0.0h]   Start RunPod, install env
+[T+1.0h]   E0 → E1 → E2 → E3 → E4 → E5 (serial, ~3h each)
+[T+19h]    Evals + analysis + paper
 ```
+
+Actual execution (parallel where possible):
+
+```
+2026-03-11 04:00  E0 on 1xA100 SXM (~30min)
+2026-03-11 05:00  E1 on 1xA100 SXM (~3.3h, 199 steps)
+2026-03-11 13:25  E3 on 3xA100 PCIe (~3.3h, 199 steps) — adaptive samplers coded in parallel
+2026-03-11 18:00  E3 data extracted, benchmark eval started on 3xA100
+2026-03-11 19:57  E2 started on 2xH100 Vast.ai (parallel)
+2026-03-11 20:28  E4 started on 3xA100 (parallel, after benchmark eval done)
+2026-03-11 ~21:00 Benchmark eval complete (6/6), HuggingFace model uploaded
+~2026-03-12 01:00 E2 + E4 expected completion
+~2026-03-12 02:00 E2/E4 data extraction + benchmark eval
+~2026-03-12 04:00 Analysis + figures + paper writing
+```
+
+E5 (Uncertainty) deprioritized — E2/E3/E4 provide sufficient ablation for the paper.
 
 ---
 

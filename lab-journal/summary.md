@@ -80,11 +80,11 @@ Model: Qwen3-1.7B-Base, LoRA (rank=32, alpha=32), UnstableBaselines framework, 2
 
 ### Remote
 
-| Machine            | Pod ID         | Status  | Data                                |
-| ------------------ | -------------- | ------- | ----------------------------------- |
-| 3xA100 PCIe RunPod | 88tclq24nzmtcr | Running | E3 backup on volume, E4 training    |
-| 2xH100 Vast.ai     | N/A            | Running | E2 training                         |
-| 1xA100 SXM RunPod  | 8gtmbb4voxsy3s | Running | E1 data lost (container disk wiped) |
+| Machine            | Pod ID         | Status   | Data                                                  |
+| ------------------ | -------------- | -------- | ----------------------------------------------------- |
+| 3xA100 PCIe RunPod | 88tclq24nzmtcr | Running  | E3 backup on volume, E4 training                      |
+| 2xH100 Vast.ai     | N/A            | Running  | E2 training                                           |
+| 1xA100 SXM RunPod  | 8gtmbb4voxsy3s | **Stop** | E1 data lost (container disk wiped), no longer needed |
 
 ### HuggingFace
 
@@ -95,12 +95,27 @@ Model: Qwen3-1.7B-Base, LoRA (rank=32, alpha=32), UnstableBaselines framework, 2
 
 - Will E2 (uniform) vs E3 (adaptive) show meaningful difference? (core contribution)
 - Will E4 (learning progress) outperform E3 (inverse WR)?
-- Can we recover E1 checkpoint for benchmark eval? (likely not — container disk lost)
+- E1 checkpoint lost — cannot run benchmark eval on single-game RL model
+- E5 (Uncertainty sampling) deprioritized — E2/E3/E4 provide sufficient comparison for the paper
+
+## Current Training Progress (as of 2026-03-11 21:00 UTC+8)
+
+- **E4** (3xA100 RunPod): ~step 18/200, ~1.5 min/step, ETA ~4.5h
+- **E2** (2xH100 Vast.ai): ~step 31/200, ~2 min/step, ETA ~5.5h
 
 ## Remaining Work
 
-1. Wait for E2 and E4 to complete (~3-5h each)
-2. Extract E2/E4 data, run benchmark eval on their checkpoints
-3. Generate cross-experiment comparison figures (E1 vs E2 vs E3 vs E4)
-4. Write LaTeX paper
-5. Stop A100 SXM pod (no longer needed, save cost)
+1. **Stop A100 SXM pod** (8gtmbb4voxsy3s) — no longer needed, save $1.39/h
+2. Wait for E2 and E4 to complete (~4-5h)
+3. Extract E2/E4 data locally (SSH works on both machines)
+4. Run benchmark eval (GSM8K/MATH500) on E2 and E4 checkpoints
+5. Generate cross-experiment comparison figures (E1 vs E2 vs E3 vs E4)
+6. Write LaTeX paper
+
+## Infrastructure Notes
+
+- **RunPod SSH proxy** intermittently fails (kex_exchange_identification error). Workaround: webshell on port 8888 or wait and retry (switching local proxy node sometimes helps).
+- **Vast.ai** SSH is more reliable but connections are slow to establish (~5s handshake).
+- **Container disk vs volume**: Training outputs go to `/root/outputs/` (container disk, NOT persistent). Always backup to `/workspace/` (volume) after training completes. E1 data was lost due to this.
+- **collector.py patch**: On machines with <3 GPUs, need `range(max(1, int(...)-1))` in collector.py line 71 to prevent vLLM Actor from claiming all GPUs.
+- **game_scheduler.py patch**: For adaptive samplers, line 59 needs `env_id=job_info["env_id"]` added to `env_sampler.update()` call.
