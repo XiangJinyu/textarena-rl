@@ -148,7 +148,7 @@ The win-rate curves and response-length curves start at different values for E1 
 **ALL EXPERIMENTS AND BENCHMARKS COMPLETE.**
 
 - E2 training finished: 170 steps (30+170=200 effective), 2 NaN skips total
-- E2 benchmark done: GSM8K 72/74% (ckpt-100/169), MATH500 45/49%
+- E2 benchmark done: GSM8K 72/74% (step 130/199), MATH500 45/49%
 - E4 benchmark done: GSM8K 74/72% (ckpt-100/199), MATH500 48/53%
 - Paper fully updated with all 4 experiments + appendix
 - HuggingFace model card updated with E2 + E4 adapters
@@ -169,7 +169,7 @@ All major tasks completed:
 2. ~~E4 training~~ DONE
 3. ~~E4 benchmark~~ DONE — GSM8K 74/72%, MATH500 48/53%
 4. ~~E2 training~~ DONE — 170 steps, 2 NaN skips
-5. ~~E2 benchmark~~ DONE — GSM8K 72/74%, MATH500 45/49%
+5. ~~E2 benchmark~~ DONE — GSM8K 72/74% (step 130/199), MATH500 45/49%
 6. ~~Paper update~~ DONE — all 4 experiments, appendix added
 7. ~~HuggingFace model card~~ DONE — E2+E4 adapters uploaded
 8. **Stop A100 SXM pod** (8gtmbb4voxsy3s) — no longer needed

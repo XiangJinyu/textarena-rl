@@ -256,11 +256,11 @@ Table~\ref{tab:benchmark} presents benchmark results across all multi-game exper
 
 \begin{table}[h]
 \centering
-\caption{Math benchmark accuracy (\%, $n=100$ each). No math training data was used. E2-100/169 denotes resumed-run checkpoint indices (effective total steps: 130/199).}
+\caption{Math benchmark accuracy (\%, $n=100$ each). No math training data was used. Step numbers denote effective total training steps (E2 was resumed from step 30; see Appendix~\ref{app:nan}).}
 \label{tab:benchmark}
 \begin{tabular}{lccccccc}
 \toprule
-\textbf{Benchmark} & \textbf{Base} & \textbf{E2-100} & \textbf{E2-169} & \textbf{E3-100} & \textbf{E3-199} & \textbf{E4-100} & \textbf{E4-199} \\
+\textbf{Benchmark} & \textbf{Base} & \textbf{E2-130} & \textbf{E2-199} & \textbf{E3-100} & \textbf{E3-199} & \textbf{E4-100} & \textbf{E4-199} \\
 \midrule
 GSM8K & 61.0 & 72.0 (+11) & 74.0 (+13) & \textbf{78.0} (+17) & 75.0 (+14) & 74.0 (+13) & 72.0 (+11) \\
 MATH500 & 41.0 & 45.0 (+4) & 49.0 (+8) & 48.0 (+7) & 47.0 (+6) & 48.0 (+7) & \textbf{53.0} (+12) \\
@@ -274,7 +274,7 @@ All multi-game strategies produce substantial math reasoning transfer:
 \begin{itemize}
     \item \textbf{GSM8K}: E3 (Inverse WR) achieves the strongest single result at +17 pp (checkpoint-100). E2 (Uniform) and E4 (Learning Progress) achieve comparable improvements (+11--13 pp). All strategies show mild regression at later checkpoints, consistent with RLVR training dynamics~\citep{deepseek2025r1}.
     \item \textbf{MATH500}: E4 achieves the best result at \textbf{53\%} (+12 pp) at checkpoint-199---notably, this improves \emph{over} checkpoint-100 (48\%), suggesting Learning Progress sampling enables continued capability gains on harder tasks. E2 (Uniform) lags behind both adaptive strategies on MATH500 (45--49\% vs.\ 47--53\%).
-    \item \textbf{Adaptive vs.\ Uniform}: Both adaptive strategies (E3, E4) outperform Uniform (E2) on average math benchmarks (61--63\% vs.\ 58.5--61.5\%). The advantage is most pronounced at the mid-training checkpoint (E3-100: 63\% vs.\ E2-100: 58.5\%), suggesting adaptive sampling produces faster capability transfer.
+    \item \textbf{Adaptive vs.\ Uniform}: Both adaptive strategies (E3, E4) outperform Uniform (E2) on average math benchmarks (61--63\% vs.\ 58.5--61.5\%). The advantage is most pronounced at the mid-training checkpoint (E3-100: 63\% vs.\ E2-130: 58.5\%), suggesting adaptive sampling produces faster capability transfer.
 \end{itemize}
 
 These results corroborate SPIRAL's finding that game self-play develops transferable reasoning capabilities. With our smaller model (1.7B vs. 4B) and parameter-efficient training (LoRA vs. full fine-tuning), the MATH500 improvement for E4 (+12 pp) matches SPIRAL's result (+11.8 pp), despite using a 2.3$\times$ smaller model and half the training steps.
