@@ -23,7 +23,7 @@
 \maketitle
 
 \begin{abstract}
-Recent work has shown that language models can develop transferable reasoning capabilities through self-play on zero-sum text games, without any human-curated training data. However, existing multi-game self-play frameworks~\citep{liu2025spiral} use \emph{uniform random sampling} to select which game to train on at each step, ignoring the model's varying proficiency across games. We propose \textbf{adaptive game curriculum}, a simple yet effective modification that dynamically adjusts the game sampling distribution based on the model's current performance. We implement and compare two curriculum strategies---\emph{Inverse Win Rate} (prioritizing the weakest game) and \emph{Learning Progress} (prioritizing the fastest-improving game)---against uniform sampling as a baseline. Training Qwen3-1.7B-Base with LoRA on three TextArena games (Kuhn Poker, TicTacToe, Simple Negotiation) for 200 self-play steps, we find that Learning Progress sampling achieves a 65.0\% TicTacToe win rate versus Gemini-2.0-Flash-Lite (+23.5 pp over base), while uniform sampling suffers catastrophic failure on negotiation ($-$8.6 pp). Adaptive strategies also produce more balanced improvements across all games. More strikingly, game-only self-play transfers to mathematical reasoning: GSM8K accuracy improves from 61\% to 78\% (+17 pp) and MATH500 from 41\% to 53\% (+12 pp) \emph{without any math training data}, matching SPIRAL's transfer results with a 2.3$\times$ smaller model. These results demonstrate that performance-aware game selection can enhance multi-game self-play RL and that the resulting reasoning improvements generalize broadly.
+Recent work has shown that language models can develop transferable reasoning capabilities through self-play on zero-sum text games, without any human-curated training data. However, existing multi-game self-play frameworks~\citep{liu2025spiral} use \emph{uniform random sampling} to select which game to train on at each step, ignoring the model's varying proficiency across games. We propose \textbf{adaptive game curriculum}, a simple yet effective modification that dynamically adjusts the game sampling distribution based on the model's current performance. We implement and compare two curriculum strategies---\emph{Inverse Win Rate} (prioritizing the weakest game) and \emph{Learning Progress} (prioritizing the fastest-improving game)---against uniform sampling as a baseline. Training Qwen3-1.7B-Base with LoRA on three TextArena games (Kuhn Poker, TicTacToe, Simple Negotiation) for 200 self-play steps, we find that Learning Progress sampling achieves a 65.0\% TicTacToe win rate versus Gemini-2.0-Flash-Lite (+23.5 pp over base), while uniform sampling suffers significant degradation on negotiation ($-$8.6 pp). Adaptive strategies also produce more balanced improvements across all games. More strikingly, game-only self-play transfers to mathematical reasoning: our best strategies achieve GSM8K accuracy of 78\% (+17 pp, Inverse Win Rate) and MATH500 of 53\% (+12 pp, Learning Progress) \emph{without any math training data}, matching SPIRAL's transfer results with a 2.3$\times$ smaller model. These results demonstrate that performance-aware game selection can enhance multi-game self-play RL and that the resulting reasoning improvements generalize broadly.
 \end{abstract}
 
 \section{Introduction}
@@ -49,7 +49,7 @@ We conduct a controlled ablation study on Qwen3-1.7B-Base with LoRA~\citep{hu202
 Our main findings are:
 
 \begin{enumerate}
-    \item \textbf{Adaptive curriculum produces more balanced improvements.} Uniform sampling achieves strong results on structured games but catastrophically degrades on negotiation ($-$8.6 pp). Both adaptive strategies maintain or improve all games, with Learning Progress sampling (E4) achieving the highest TicTacToe win rate (65.0\%, +23.5 pp).
+    \item \textbf{Adaptive curriculum produces more balanced improvements.} Uniform sampling achieves strong results on structured games but significantly degrades on negotiation ($-$8.6 pp). Both adaptive strategies maintain or improve all games, with Learning Progress sampling (E4) achieving the highest TicTacToe win rate (65.0\%, +23.5 pp).
     
     \item \textbf{Game self-play transfers to mathematical reasoning without math data.} All multi-game strategies improve GSM8K (up to +17 pp) and MATH500 (up to +12 pp). Adaptive strategies outperform uniform sampling on average benchmark scores, with Learning Progress achieving the strongest MATH500 result (+12 pp), matching SPIRAL's transfer at 2.3$\times$ smaller scale.
     
@@ -63,16 +63,16 @@ Our main findings are:
 RL has evolved from alignment tasks using RLHF~\citep{ouyang2022training,bai2022constitutional} to directly improving reasoning capabilities. DeepSeek-R1~\citep{deepseek2025r1} demonstrated that RL with verifiable rewards (RLVR) can produce chain-of-thought reasoning using GRPO~\citep{shao2024deepseekmath}. Recent work has explored RL for reasoning with minimal data: \citet{wang2025rlvr1shot} showed that even a single training example can incentivize math reasoning in LLMs, while Light-R1~\citep{wen2025lightr1} applied curriculum SFT followed by DPO and RL to develop long chain-of-thought reasoning from scratch. Our work differs in that we use \emph{no} domain-specific training data---reasoning improvements emerge purely from game self-play.
 
 \paragraph{Self-Play and Game-Based Training for Language Models.}
-Self-play has a rich history in game AI, from TD-Gammon~\citep{tesauro1995temporal} to AlphaGo~\citep{silver2016mastering} and AlphaZero~\citep{silver2017mastering}. For LLMs, SPIN~\citep{chen2024self} and Self-Rewarding Language Models~\citep{yuan2024selfrewarding} applied self-play for alignment. More recently, SPAG~\citep{cheng2024selfplay} applied self-play to Adversarial Taboo but used offline updates and a single word game; Absolute Zero~\citep{zhao2025absolutezero} uses self-play to generate code reasoning tasks without external data; and RAGEN~\citep{wang2025ragen} proposes StarPO for trajectory-level multi-turn agent RL. In the visual domain, ViGaL~\citep{xie2025vigal} shows that training multimodal LLMs on arcade games (e.g., Snake) improves mathematical reasoning benchmarks, paralleling our findings in the text-game setting. SPIRAL~\citep{liu2025spiral} is the most relevant prior work: it implements fully online, multi-turn, multi-agent self-play with role-conditioned advantage estimation (RAE), demonstrating strong reasoning transfer from game play. We build on this paradigm but focus on the orthogonal question of \emph{which game to train on}, a design choice that SPIRAL does not explore.
+Self-play has a rich history in game AI, from TD-Gammon~\citep{tesauro1995temporal} to AlphaGo~\citep{silver2016mastering}, AlphaZero~\citep{silver2017mastering}, and OpenAI Five~\citep{berner2019dota}. For LLMs, SPIN~\citep{chen2024self} and Self-Rewarding Language Models~\citep{yuan2024selfrewarding} applied self-play for alignment. More recently, SPAG~\citep{cheng2024selfplay} applied self-play to Adversarial Taboo but used offline updates and a single word game; Absolute Zero~\citep{zhao2025absolutezero} uses self-play to generate code reasoning tasks without external data; and RAGEN~\citep{wang2025ragen} proposes StarPO for trajectory-level multi-turn agent RL. In the visual domain, ViGaL~\citep{xie2025vigal} shows that training multimodal LLMs on arcade games (e.g., Snake) improves mathematical reasoning benchmarks, paralleling our findings in the text-game setting. SPIRAL~\citep{liu2025spiral} is the most relevant prior work: it implements fully online, multi-turn, multi-agent self-play with role-conditioned advantage estimation (RAE), demonstrating strong reasoning transfer from game play. We build on this paradigm but focus on the orthogonal question of \emph{which game to train on}, a design choice that SPIRAL does not explore.
 
 \paragraph{Curriculum Learning.}
-Curriculum learning~\citep{bengio2009curriculum} organizes training data from easy to hard, inspired by human learning. Self-paced learning~\citep{kumar2010self} extends this by letting the model itself determine difficulty. In RL, automatic curriculum generation has been explored through domain randomization~\citep{openai2019solving}, prioritized experience replay~\citep{schaul2015prioritized}, and intrinsic motivation~\citep{oudeyer2007intrinsic}. \citet{portelas2020automatic} provide a comprehensive survey of automatic curriculum learning in deep RL. For LLMs specifically, WebRL~\citep{qi2024webrl} uses self-evolving online curriculum RL for web agents, and Curr-ReFT~\citep{deng2025curriculum} applies curriculum reinforcement fine-tuning for vision-language models. Our work applies curriculum principles specifically to multi-game selection in self-play RL, a setting not previously explored.
+Curriculum learning~\citep{bengio2009curriculum} organizes training data from easy to hard, inspired by human learning. Self-paced learning~\citep{kumar2010self} extends this by letting the model itself determine difficulty. In RL, automatic curriculum generation has been explored through domain randomization~\citep{openai2019solving}, prioritized experience replay~\citep{schaul2015prioritized}, and intrinsic motivation~\citep{oudeyer2007intrinsic}. \citet{portelas2020automatic} provide a comprehensive survey of automatic curriculum learning in deep RL. For LLMs specifically, WebRL~\citep{qi2024webrl} uses self-evolving online curriculum RL for web agents, and Curr-ReFT~\citep{deng2025curriculum} applies curriculum reinforcement fine-tuning for vision-language models. Concurrently, SCALER~\citep{xu2026scaler} proposes adaptive difficulty control within synthesized reasoning environments for RL training. Our work applies curriculum principles specifically to multi-game selection in self-play RL, a setting not previously explored.
 
 \paragraph{Multi-Game and Multi-Task RL.}
 Training RL agents on multiple tasks simultaneously has been studied extensively~\citep{teh2017distral,hessel2019multi}. In the LLM context, SPIRAL~\citep{liu2025spiral} showed that multi-game training outperforms single-game training by combining complementary reasoning skills, and AgentRL~\citep{wu2025agentrl} explores scalable multi-task RL. The key challenge in multi-task RL is resource allocation across tasks---our adaptive curriculum directly addresses this by dynamically adjusting game sampling probabilities based on performance signals.
 
 \paragraph{TextArena and Game Environments.}
-TextArena~\citep{guertler2025textarena} provides 57+ competitive text-based game environments for LLM training and evaluation. It follows an OpenAI Gym-style interface and includes games spanning spatial reasoning (TicTacToe), probabilistic reasoning (Kuhn Poker), and strategic optimization (Simple Negotiation). Other game evaluation frameworks include GTBench~\citep{duan2024gtbench}, GameBench~\citep{costarelli2024gamebench}, and LMRL-Gym~\citep{abdulhai2023lmrl}. We use TextArena games as our training environments, leveraging the same three games as SPIRAL for comparability.
+TextArena~\citep{guertler2025textarena} provides 57+ competitive text-based game environments for LLM training and evaluation. It follows an OpenAI Gym-style interface and includes games spanning spatial reasoning (TicTacToe), probabilistic reasoning (Kuhn Poker), and strategic optimization (Simple Negotiation). Other game evaluation frameworks include GTBench~\citep{duan2024gtbench}, GameBench~\citep{costarelli2024gamebench}, LMRL-Gym~\citep{abdulhai2023lmrl}, and GEM~\citep{liu2025gem}. We use TextArena games as our training environments, leveraging the same three games as SPIRAL for comparability.
 
 \section{Method}
 \label{sec:method}
@@ -86,7 +86,7 @@ The policy is updated using REINFORCE~\citep{williams1992simple} with role-condi
     b_{G,p} &\leftarrow \alpha \, b_{G,p} + (1-\alpha) \, R_p(\tau) \\
     A_{G,p}(\tau) &= R_p(\tau) - b_{G,p}
 \end{align}
-where $\alpha \in [0,1]$ is the EMA decay rate. The policy gradient is:
+where $\alpha \in [0,1]$ is the EMA decay rate. This per-game, per-role baseline is equivalent to SPIRAL's Role-conditioned Advantage Estimation (RAE), which the UnstableBaselines framework implements identically. The policy gradient is:
 \begin{equation}
     \nabla_\theta J(\theta) = \mathbb{E}_{G \sim P(\mathcal{G})} \mathbb{E}_{\tau \sim \pi_\theta \times \pi_\theta | G} \left[ \sum_{p \in \{0,1\}} \sum_{t \in T_p} A_{G,p}(\tau) \cdot \nabla_\theta \log \pi_\theta(y_t^{(p)} | s_t, p, G) \right]
 \end{equation}
@@ -126,7 +126,7 @@ where recent and earlier refer to the second and first halves of a sliding windo
 
 \subsection{Implementation}
 
-We implement our adaptive samplers as drop-in replacements for the uniform sampler in UnstableBaselines. The implementation requires approximately 20 lines of Python and hooks into the existing game scheduler's \texttt{update()} callback, which is called after each game with the game identity and outcome. No changes to the RL algorithm, reward structure, or evaluation pipeline are needed.
+We implement our adaptive samplers as drop-in replacements for the uniform sampler in UnstableBaselines. The implementation requires approximately 20 lines of Python and hooks into the existing game scheduler's \texttt{update()} callback, which is called after each game with the game identity and outcome. No changes to the RL algorithm, reward structure, or evaluation pipeline are needed. For Inverse Win Rate sampling, we use EMA decay $\alpha_{\text{wr}}=0.9$, minimum probability $\epsilon=0.05$, and initialize all win rates at 0.5. For Learning Progress sampling, we use a sliding window of $W=40$ game outcomes per environment and the same $\epsilon=0.05$.
 
 \section{Experimental Setup}
 \label{sec:experiments}
@@ -147,7 +147,7 @@ Base model & Qwen3-1.7B-Base \\
 LoRA rank / alpha & 32 / 32 \\
 Learning rate & $1 \times 10^{-5}$ \\
 Training steps & 200 \\
-Gradient clipping & 0.2 \\
+Gradient clipping & 0.2\footnotemark \\
 Mini-batch size & 1 \\
 vLLM temperature & 0.6 \\
 Max generation length & 4096 tokens \\
@@ -156,6 +156,7 @@ Eval opponent & Gemini-2.0-Flash-Lite \\
 \bottomrule
 \end{tabular}
 \end{table}
+\footnotetext{E2 (Uniform) was restarted from checkpoint-30 after a NaN gradient event (Appendix~\ref{app:nan}), with gradient clipping increased to 1.0 for the resumed run.}
 
 \subsection{Game Environments}
 
@@ -186,7 +187,7 @@ E4 & Multi-game & Learning Progress & KP+TTT+SN & 3$\times$A100 PCIe \\
 \end{tabular}
 \end{table}
 
-Hardware varied across experiments due to availability constraints (Table~\ref{tab:conditions}). To account for this, we adjusted batch sizes and worker counts to maintain comparable per-step data volume. The controlled variable across E2, E3, and E4 is \emph{only} the game sampling strategy; all other hyperparameters (learning rate, LoRA configuration, reward transforms, evaluation protocol) remain identical.
+Hardware varied across experiments due to availability constraints (Table~\ref{tab:conditions}). E3 and E4 use a batch size of 128 game rollouts per training step (matching SPIRAL), while E1 and E2 use 64 due to fewer available GPUs. In all cases, mini-batch size is 1 (gradients are accumulated across all rollouts before a single optimizer step). The controlled variable across E2, E3, and E4 is the game sampling strategy; other hyperparameters (learning rate, LoRA configuration, reward transforms, evaluation protocol) remain identical, though we note the batch size difference between E2 (64) and E3/E4 (128) as a caveat.
 
 \subsection{Evaluation Protocol}
 
@@ -203,7 +204,7 @@ Table~\ref{tab:winrates} presents the final win rates for all completed experime
 
 \begin{table}[h]
 \centering
-\caption{Game win rates (\%) vs.\ Gemini-2.0-Flash-Lite. Base model performance measured via the framework's pre-training evaluation (iteration$=-1$, $n=118$--$128$ per game). Bold indicates best per game. $\Delta$ shows absolute change from Base.}
+\caption{Game win rates (\%) vs.\ Gemini-2.0-Flash-Lite. Base model performance measured via pre-training evaluation ($n=118$--$128$ per game). Bold indicates best per game. $\Delta$ shows absolute change from Base.}
 \label{tab:winrates}
 \begin{tabular}{lcccccc}
 \toprule
@@ -236,7 +237,7 @@ Figure~\ref{fig:training_metrics} shows the training loss evolution across exper
 
 \begin{figure}[h]
 \centering
-\includegraphics[width=\textwidth]{../figures/comparison_loss.pdf}
+\includegraphics[width=0.5\textwidth]{../figures/comparison_loss.pdf}
 \caption{Training loss comparison. E1 (single-game) shows higher initial loss that converges faster. E3 and E4 (multi-game adaptive) start lower but all converge to near-zero loss after approximately 80 steps.}
 \label{fig:training_metrics}
 \end{figure}
@@ -318,7 +319,7 @@ While our experimental setup differs from SPIRAL in several ways (Table~\ref{tab
 Base model & Qwen3-4B-Base & Qwen3-1.7B-Base \\
 Fine-tuning & Full parameters & LoRA (rank 32) \\
 Training steps & 400 & 200 \\
-Samples per step & 128 & 128 \\
+Rollouts per step & 128 & 64--128$^*$ \\
 Hardware & 8$\times$H100 & 3$\times$A100 PCIe \\
 Training time & $\sim$25h & $\sim$3.3h \\
 Game sampling & Uniform & Adaptive (E3/E4) \\
@@ -330,7 +331,7 @@ TTT WR$^\dagger$ & 54.3\% & 65.0\% (E4) \\
 \end{tabular}
 \end{table}
 
-$^\dagger$SPIRAL evaluates against Gemini-2.0-Flash; we evaluate against Gemini-2.0-Flash-Lite (a weaker opponent), so the TicTacToe WR comparison is not directly apples-to-apples.
+$^*$E3/E4 use 128 rollouts per step; E2 uses 64 due to fewer GPUs. $^\dagger$SPIRAL evaluates against Gemini-2.0-Flash; we evaluate against Gemini-2.0-Flash-Lite (a weaker opponent), so the TicTacToe WR comparison is not directly apples-to-apples.
 
 Our best results (E4, Learning Progress) achieve a 65.0\% TicTacToe win rate (vs.\ SPIRAL's 54.3\%) and +12 pp on MATH500 (vs.\ SPIRAL's +11.8 pp), despite using a 2.3$\times$ smaller model, half the training steps, and LoRA instead of full fine-tuning. However, this comparison should be interpreted cautiously: we evaluate against Gemini-2.0-Flash-Lite while SPIRAL uses the stronger Gemini-2.0-Flash, meaning our TicTacToe evaluation setting is easier. The MATH500 comparison is more directly comparable as both use the same benchmark with zero-shot evaluation.
 
@@ -356,7 +357,7 @@ Our findings suggest two promising directions. First, adaptive game curriculum p
 We presented a systematic comparison of game sampling strategies for multi-game self-play reinforcement learning in language models. Experiments on Qwen3-1.7B-Base with LoRA compare Uniform, Inverse Win Rate, and Learning Progress sampling across three TextArena games. Key findings:
 
 \begin{enumerate}
-    \item \textbf{Adaptive curriculum produces more balanced improvements.} Uniform sampling (E2) achieves strong results on structured games (KP: 37.5\%, TTT: 61.5\%) but catastrophically fails on negotiation (SN: 13.3\%). Both adaptive strategies maintain all games above or near the base level.
+    \item \textbf{Adaptive curriculum produces more balanced improvements.} Uniform sampling (E2) achieves strong results on structured games (KP: 37.5\%, TTT: 61.5\%) but significantly degrades on negotiation (SN: 13.3\%). Both adaptive strategies maintain all games above or near the base level.
     \item \textbf{Learning Progress sampling achieves the best overall results.} E4 attains the highest TicTacToe win rate (65.0\%, +23.5 pp) and strongest MATH500 transfer (+12 pp, matching SPIRAL's result with a 2.3$\times$ smaller model), with monotonically improving performance throughout training.
     \item \textbf{All strategies produce substantial math reasoning transfer} from game self-play alone, with no math training data (GSM8K: up to +17 pp; MATH500: up to +12 pp).
 \end{enumerate}
@@ -368,50 +369,64 @@ Our adaptive curricula require minimal code changes to existing self-play framew
 
 \appendix
 
-\section{Early vs.\ Late Training Performance}
-\label{app:early_late}
+\section{Case Study: Reasoning Behaviors in Game Play}
+\label{app:cases}
 
-Table~\ref{tab:early_late} compares game win rates in the first and second halves of training for each experiment, providing insight into learning dynamics across strategies.
+We present representative game transcripts from the trained models to illustrate the reasoning patterns that emerge through self-play RL. All cases below are from evaluation games against Gemini-2.0-Flash-Lite.
 
-\begin{table}[h]
-\centering
-\caption{Early (first half) vs.\ Late (second half) game win rates (\%) during training. $\Delta$ shows the change from early to late. Positive values indicate improvement; negative values indicate regression.}
-\label{tab:early_late}
-\begin{tabular}{llrrr}
-\toprule
-\textbf{Experiment} & \textbf{Game} & \textbf{Early (\%)} & \textbf{Late (\%)} & \textbf{$\Delta$} \\
-\midrule
-\multirow{3}{*}{E1 (Single KP)}
-& KuhnPoker & 7.7 & 43.8 & +36.1 \\
-& TicTacToe & 56.0 & 53.3 & $-$2.7 \\
-& SimpleNeg. & 26.1 & 36.4 & +10.3 \\
-\midrule
-\multirow{3}{*}{E2 (Uniform)}
-& KuhnPoker & 31.8 & 33.3 & +1.5 \\
-& TicTacToe & 65.0 & 56.5 & $-$8.5 \\
-& SimpleNeg. & 36.4 & 25.9 & $-$10.4 \\
-\midrule
-\multirow{3}{*}{E3 (Inv.\ WR)}
-& KuhnPoker & 25.0 & 32.4 & +7.4 \\
-& TicTacToe & 66.0 & 75.3 & +9.3 \\
-& SimpleNeg. & 15.1 & 26.7 & +11.6 \\
-\midrule
-\multirow{3}{*}{E4 (Learn.\ Prog.)}
-& KuhnPoker & 15.6 & 26.9 & +11.4 \\
-& TicTacToe & 55.4 & 59.4 & +4.0 \\
-& SimpleNeg. & 22.7 & 27.1 & +4.3 \\
-\bottomrule
-\end{tabular}
-\end{table}
+\subsection*{Case 1: TicTacToe --- Spatial Analysis (E4, Learning Progress)}
 
-Several patterns emerge:
+The model (Player~0, `O') demonstrates systematic board analysis on its opening move:
 
-\begin{itemize}
-    \item \textbf{E2 (Uniform) shows late-stage regression} on both TicTacToe ($-$8.5 pp) and Simple Negotiation ($-$10.4 pp), suggesting overfitting or catastrophic forgetting without adaptive guidance. This contrasts with both adaptive strategies, which improve on all games in the second half.
-    \item \textbf{E3 (Inv.\ WR) shows the strongest late-stage improvements}, particularly on TicTacToe (+9.3 pp) and Simple Negotiation (+11.6 pp), consistent with its strategy of focusing on weaker games.
-    \item \textbf{E4 (Learn.\ Prog.) shows moderate, balanced improvement} across all three games (+4.0 to +11.4 pp), consistent with its strategy of allocating to wherever progress is being made.
-    \item \textbf{E1 (Single KP)} shows a dramatic KuhnPoker improvement (+36.1 pp) as expected for single-game training, with stable OOD performance on TTT and SN.
-\end{itemize}
+\begin{quote}
+\small
+\textbf{Model (Turn 0):} Step 1: Analyze the current board state. The current board state is as follows:
+
+\texttt{0|1|2 / 3|4|5 / 6|7|8}
+
+Step 2: Determine the available moves. The available moves are `[0]', `[1]', \ldots, `[8]'.
+
+Step 3: Evaluate the possible moves to win. To win three in a row, you need to place your mark in a position that allows you to form a winning line (horizontally, vertically, or diagonally). [\ldots evaluates corner vs center strategies\ldots]
+
+$\to$ \texttt{[0]} \emph{(selects corner)}
+\end{quote}
+
+The model then plays efficiently: after Gemini takes center \texttt{[4]}, the model responds with \texttt{[1]}, \texttt{[2]}, winning in 5 turns. This illustrates the \emph{pattern recognition} and \emph{case-by-case analysis} that SPIRAL~\citep{liu2025spiral} identified as transferable reasoning patterns. By contrast, early in training (step~0), the base model produces unfocused reasoning without clear strategic evaluation.
+
+\subsection*{Case 2: Kuhn Poker --- From Confusion to Structured Reasoning (E1)}
+
+\paragraph{Before training (Step 0).} The base model produces generic reasoning but lacks strategic depth:
+\begin{quote}
+\small
+\textbf{Model:} Since Player~1 checked, you can either check or bet. If you bet, you increase the pot by~1 chip. Final Answer: \texttt{[bet]}
+\end{quote}
+The model bets with a Queen---a reasonable but non-strategic move that ignores opponent modeling.
+
+\paragraph{After training (Step 198).} The trained model produces structured multi-round analysis:
+\begin{quote}
+\small
+\textbf{Model:} \textbf{Round 1}: Player~1's Action: \texttt{[bet]}. Player~0's Action: \texttt{[call]}. Showdown: Player~1's Q beats Player~0's J. Current Scores: P0:~$-1$; P1:~$+1$.
+
+\textbf{Round 2}: Player~0's Action: \texttt{[bet]}. Your Available Actions: \texttt{[fold]}, \texttt{[call]}. Final Answer: \texttt{[call]}
+\end{quote}
+After training, the model tracks game history across rounds, maintains a mental score sheet, and makes decisions conditioned on the accumulated state---a form of \emph{expected value calculation} developed through self-play.
+
+\subsection*{Case 3: Simple Negotiation --- Strategic Accept/Deny (E4)}
+
+In a negotiation game, the E4 model (Player~0) faces Gemini (Player~1) who proposes trades:
+
+\begin{quote}
+\small
+\textbf{Gemini (Turn 1):} I'll offer some of my lower-value resources for a high-value resource. \texttt{[Offer: 3~Wheat, 3~Wood $\to$ 1~Ore]}
+
+\textbf{Model (Turn 2):} \texttt{[Deny]}
+
+\textbf{Gemini (Turn 3):} I need to make a more appealing offer. \texttt{[Offer: 3~Wood, 3~Sheep $\to$ 1~Ore]}
+
+\textbf{Model (Turn 4):} \texttt{[Accept]}
+\end{quote}
+
+The model learns a concise but effective negotiation strategy: deny unfavorable trades and accept only when the exchange rate improves. While Gemini produces verbose reasoning about resource valuations, the trained model responds with single-word actions---suggesting it has internalized the valuation logic and acts efficiently. This learned conciseness is consistent with the decreasing response length trend observed during training (Figure~\ref{fig:resp_len}).
 
 \section{NaN Gradient Instability in E2}
 \label{app:nan}

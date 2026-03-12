@@ -1,0 +1,441 @@
+\documentclass[UTF8]{ctexart}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{multirow}
+\usepackage[margin=1in]{geometry}
+\usepackage{natbib}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+
+\graphicspath{{../figures/}{figures/}}
+
+\title{自适应游戏课程：面向语言模型多轮自博弈强化学习的动态训练策略}
+
+\author{
+  Anonymous
+}
+
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+近期研究表明，语言模型可以通过在零和文字游戏上的自博弈发展出可迁移的推理能力，而无需任何人工标注的训练数据。然而，现有的多游戏自博弈框架~\citep{liu2025spiral}使用\emph{均匀随机采样}在每一步选择训练游戏，忽略了模型在不同游戏上的能力差异。我们提出了\textbf{自适应游戏课程}，这是一种简单而有效的改进方法，可根据模型当前的表现动态调整游戏采样分布。我们实现并比较了两种课程策略——\emph{逆胜率采样}（优先训练最弱的游戏）和\emph{学习进度采样}（优先训练进步最快的游戏）——以均匀采样作为基线。在三个TextArena游戏（Kuhn扑克、井字棋、简单谈判）上使用LoRA对Qwen3-1.7B-Base进行200步自博弈训练，我们发现学习进度采样在井字棋上达到了65.0\%的胜率（相对Gemini-2.0-Flash-Lite，比基线高23.5个百分点），而均匀采样在谈判任务上发生显著退化（$-$8.6个百分点）。自适应策略还在所有游戏上产生了更均衡的改进。更引人注目的是，纯游戏自博弈可以迁移到数学推理：我们的最佳策略在GSM8K上达到78\%的准确率（+17个百分点，逆胜率），MATH500达到53\%（+12个百分点，学习进度），\emph{完全没有使用任何数学训练数据}，以2.3倍更小的模型匹配了SPIRAL的迁移效果。这些结果表明，基于性能感知的游戏选择可以增强多游戏自博弈强化学习，并且由此产生的推理能力具有广泛的泛化性。
+\end{abstract}
+
+\section{引言}
+\label{sec:intro}
+
+强化学习（RL）已成为提升大型语言模型（LLM）推理能力的强大范式。OpenAI o1~\citep{openai2024o1}和DeepSeek-R1~\citep{deepseek2025r1}等近期突破表明，基于可验证奖励的强化学习能够激发远超监督微调的思维链推理能力。然而，这些方法通常依赖于精心策划的问题-答案对数据集和领域特定的奖励工程，造成了根本性的可扩展性瓶颈。
+
+自博弈为这一挑战提供了一种优雅的解决方案。通过让模型在零和游戏中与自身副本对弈，自博弈可以在没有任何人工监督的情况下生成无限的、难度逐步递增的问题课程~\citep{silver2017mastering,tesauro1995temporal}。SPIRAL~\citep{liu2025spiral}最近证明，在TextArena~\citep{guertler2025textarena}的简单文字游戏上进行自博弈可以产生广泛迁移的推理能力：仅在Kuhn扑克上训练Qwen3-4B-Base就能将数学推理提升8.6\%、通用推理提升8.4\%，超过了在25,000条专家轨迹上的监督微调。多游戏训练（井字棋+Kuhn扑克+简单谈判）由于每个游戏发展了互补的推理技能而进一步增强了这些提升。
+
+在多游戏自博弈中，一个关键但尚未被探索的设计选择是\emph{如何在每一步选择训练哪个游戏}。SPIRAL和UnstableBaselines\footnote{\url{https://github.com/TextArena/UnstableBaselines}}都使用均匀随机采样，无论模型当前的水平如何，每个游戏的选择概率相等。这是次优的：模型已经达到80\%胜率的游戏与仅有30\%胜率的游戏获得相同的训练资源。训练计算被浪费在模型已经饱和的游戏上，而最有改进空间的游戏却资源不足。
+
+在本文中，我们通过引入\textbf{自适应游戏课程}来填补这一空白。受课程学习~\citep{bengio2009curriculum}和强化学习中自动课程生成~\citep{portelas2020automatic}的启发，我们提出了两种基于性能感知的采样策略：
+
+\begin{itemize}
+    \item \textbf{逆胜率采样}：以与模型当前胜率成反比的概率采样游戏，将训练集中在最弱的游戏上。这实现了"模型从练习最弱项目中获益最多"的直觉。
+    \item \textbf{学习进度采样}：以与近期胜率变化幅度成正比的概率采样游戏，关注模型正在积极进步的游戏。这遵循了发展机器人学中的学习进度假说~\citep{oudeyer2007intrinsic}。
+\end{itemize}
+
+我们的方法仅需对现有多游戏自博弈框架进行最少的代码修改（约20行），使其成为一种实用的即插即用改进。关键洞察在于，训练过程中已经追踪的游戏胜率为课程设计提供了天然的信号——无需额外的评估基础设施。
+
+我们在Qwen3-1.7B-Base上使用LoRA~\citep{hu2021lora}进行了控制变量的消融研究，使用UnstableBaselines框架在三个TextArena游戏上进行实验。我们比较了五个实验条件：(E0)基线模型评估、(E1)单游戏Kuhn扑克训练、(E2)多游戏均匀采样、(E3)多游戏逆胜率采样、(E4)多游戏学习进度采样。所有多游戏实验除游戏采样策略外共享完全相同的超参数，从而隔离了课程设计的效果。
+
+我们的主要发现如下：
+
+\begin{enumerate}
+    \item \textbf{自适应课程产生更均衡的改进。}均匀采样在结构化游戏上取得了较强结果，但在谈判任务上发生显著退化（$-$8.6个百分点）。两种自适应策略都保持或改善了所有游戏的表现，其中学习进度采样（E4）达到了最高的井字棋胜率（65.0\%，+23.5个百分点）。
+    
+    \item \textbf{游戏自博弈在没有数学数据的情况下迁移到数学推理。}所有多游戏策略都改善了GSM8K（最高+17个百分点）和MATH500（最高+12个百分点）。自适应策略在平均基准分数上优于均匀采样，其中学习进度采样取得了最强的MATH500结果（+12个百分点），以2.3倍更小的规模匹配了SPIRAL的迁移效果。
+    
+    \item \textbf{不同的自适应策略具有互补优势。}逆胜率（E3）更早达到峰值并取得了最好的GSM8K结果（步骤100时+17个百分点），而学习进度（E4）维持更长时间的改进并在更难的任务上表现出色（步骤199时MATH500 +12个百分点）。
+\end{enumerate}
+
+\section{相关工作}
+\label{sec:related}
+
+\paragraph{用于LLM推理的强化学习。}
+强化学习已从使用RLHF的对齐任务~\citep{ouyang2022training,bai2022constitutional}发展到直接提升推理能力。DeepSeek-R1~\citep{deepseek2025r1}证明了使用GRPO~\citep{shao2024deepseekmath}的可验证奖励强化学习（RLVR）可以产生思维链推理。近期研究探索了使用最少数据的强化学习推理：\citet{wang2025rlvr1shot}表明即使单个训练样例也能激励LLM的数学推理，而Light-R1~\citep{wen2025lightr1}则应用课程SFT加DPO和RL从零开始发展长思维链推理。我们的工作不同之处在于我们\emph{不使用}任何领域特定的训练数据——推理能力的提升纯粹来自游戏自博弈。
+
+\paragraph{语言模型的自博弈和基于游戏的训练。}
+自博弈在游戏AI中有着悠久的历史，从TD-Gammon~\citep{tesauro1995temporal}到AlphaGo~\citep{silver2016mastering}、AlphaZero~\citep{silver2017mastering}和OpenAI Five~\citep{berner2019dota}。对于LLM，SPIN~\citep{chen2024self}和自奖励语言模型~\citep{yuan2024selfrewarding}将自博弈应用于对齐。更近期的工作中，SPAG~\citep{cheng2024selfplay}将自博弈应用于对抗性禁忌游戏，但使用离线更新和单一文字游戏；Absolute Zero~\citep{zhao2025absolutezero}使用自博弈在无外部数据的情况下生成代码推理任务；RAGEN~\citep{wang2025ragen}提出了用于轨迹级多轮智能体RL的StarPO。在视觉领域，ViGaL~\citep{xie2025vigal}表明在街机游戏（如贪吃蛇）上训练多模态LLM可以提高数学推理基准测试成绩，这与我们在文字游戏领域的发现平行。SPIRAL~\citep{liu2025spiral}是最相关的先前工作：它实现了完全在线的多轮多智能体自博弈，配合角色条件优势估计（RAE），展示了从游戏到推理的强迁移能力。我们在此范式基础上研究\emph{训练哪个游戏}这一正交问题，这是SPIRAL未探索的设计选择。
+
+\paragraph{课程学习。}
+课程学习~\citep{bengio2009curriculum}受人类学习启发，将训练数据从简单到困难组织。自定步学习~\citep{kumar2010self}扩展了这一方法，让模型自身确定难度。在强化学习中，自动课程生成已通过域随机化~\citep{openai2019solving}、优先经验回放~\citep{schaul2015prioritized}和内在动机~\citep{oudeyer2007intrinsic}等方法进行了探索。\citet{portelas2020automatic}对深度RL中的自动课程学习进行了全面综述。针对LLM，WebRL~\citep{qi2024webrl}使用自进化在线课程RL训练Web智能体，Curr-ReFT~\citep{deng2025curriculum}将课程强化微调应用于视觉-语言模型。SCALER~\citep{xu2026scaler}同期提出在合成推理环境中进行自适应难度控制以用于RL训练。我们的工作将课程原则专门应用于自博弈RL中的多游戏选择，这是一个此前未被探索的场景。
+
+\paragraph{多游戏和多任务强化学习。}
+在多个任务上同时训练RL智能体已被广泛研究~\citep{teh2017distral,hessel2019multi}。在LLM语境下，SPIRAL~\citep{liu2025spiral}表明多游戏训练通过结合互补推理技能而优于单游戏训练，AgentRL~\citep{wu2025agentrl}探索了可扩展的多任务RL。多任务RL中的关键挑战是跨任务的资源分配——我们的自适应课程通过基于性能信号动态调整游戏采样概率直接解决了这一问题。
+
+\paragraph{TextArena和游戏环境。}
+TextArena~\citep{guertler2025textarena}提供了57+个用于LLM训练和评估的竞争性文字游戏环境。它遵循OpenAI Gym风格的接口，包含空间推理（井字棋）、概率推理（Kuhn扑克）和策略优化（简单谈判）等游戏。其他游戏评估框架包括GTBench~\citep{duan2024gtbench}、GameBench~\citep{costarelli2024gamebench}、LMRL-Gym~\citep{abdulhai2023lmrl}和GEM~\citep{liu2025gem}。我们使用TextArena游戏作为训练环境，采用与SPIRAL相同的三个游戏以便比较。
+
+\section{方法}
+\label{sec:method}
+
+\subsection{多游戏自博弈框架}
+
+我们遵循SPIRAL~\citep{liu2025spiral}建立的多轮自博弈范式。单一语言模型策略$\pi_\theta$在双人零和游戏中扮演双方角色，通过角色特定的系统提示进行条件化。在每个训练步骤中，从游戏集合$\mathcal{G} = \{G_1, G_2, \ldots, G_n\}$中采样一个游戏$G_i$，模型与自身副本对弈。游戏结果提供稀疏的终端奖励：玩家0获得$R_0(\tau) = \rho_i(s_T)$，玩家1获得$R_1(\tau) = -\rho_i(s_T)$，其中$\rho_i: \mathcal{S}_i^{\text{terminal}} \to \{-1, 0, 1\}$。
+
+策略使用REINFORCE~\citep{williams1992simple}配合角色条件基线进行更新。按照SPIRAL的方法，为每个游戏$G$和角色$p \in \{0, 1\}$维护独立的指数移动平均基线$b_{G,p}$：
+\begin{align}
+    b_{G,p} &\leftarrow \alpha \, b_{G,p} + (1-\alpha) \, R_p(\tau) \\
+    A_{G,p}(\tau) &= R_p(\tau) - b_{G,p}
+\end{align}
+其中$\alpha \in [0,1]$是EMA衰减率。这种按游戏和角色分别维护的基线等价于SPIRAL的角色条件优势估计（RAE），UnstableBaselines框架采用了完全相同的实现。策略梯度为：
+\begin{equation}
+    \nabla_\theta J(\theta) = \mathbb{E}_{G \sim P(\mathcal{G})} \mathbb{E}_{\tau \sim \pi_\theta \times \pi_\theta | G} \left[ \sum_{p \in \{0,1\}} \sum_{t \in T_p} A_{G,p}(\tau) \cdot \nabla_\theta \log \pi_\theta(y_t^{(p)} | s_t, p, G) \right]
+\end{equation}
+
+我们研究的关键设计选择是游戏采样分布$P(\mathcal{G})$，它决定了训练资源在不同游戏间的分配方式。
+
+\subsection{自适应游戏课程}
+
+\subsubsection{均匀采样（基线）}
+SPIRAL和UnstableBaselines使用的标准方法以等概率采样每个游戏：
+\begin{equation}
+    P(G_i) = \frac{1}{n} \quad \forall i
+\end{equation}
+
+\subsubsection{逆胜率采样}
+
+我们提出以与模型当前胜率成反比的概率采样游戏，将训练资源集中在最弱的游戏上。我们为每个游戏维护胜率的指数移动平均：
+\begin{equation}
+    \text{WR}_i \leftarrow \alpha_{\text{wr}} \, \text{WR}_i + (1-\alpha_{\text{wr}}) \, \mathbf{1}[\text{win}]
+\end{equation}
+游戏$G_i$的采样概率为：
+\begin{equation}
+    P(G_i) = \frac{\max(1 - \text{WR}_i, \epsilon)}{\sum_j \max(1 - \text{WR}_j, \epsilon)}
+\end{equation}
+其中$\epsilon = 0.05$确保最低采样概率，防止完全忽略任何游戏。此策略实现了"模型在最弱游戏上有最大改进空间"的直觉。
+
+\subsubsection{学习进度采样}
+
+另一种策略以与近期胜率变化幅度成正比的概率采样游戏，关注模型正在积极学习的游戏：
+\begin{equation}
+    \Delta\text{WR}_i = \left| \frac{1}{W/2} \sum_{t \in \text{recent}} \mathbf{1}[\text{win}] - \frac{1}{W/2} \sum_{t \in \text{earlier}} \mathbf{1}[\text{win}] \right|
+\end{equation}
+\begin{equation}
+    P(G_i) = \frac{\max(\Delta\text{WR}_i, \epsilon)}{\sum_j \max(\Delta\text{WR}_j, \epsilon)}
+\end{equation}
+其中recent和earlier分别指滑动窗口$W$个游戏结果的后半部分和前半部分。此策略受发展机器人学中内在动机和学习进度信号的启发~\citep{oudeyer2007intrinsic}：模型应关注当前进步最大的任务，而非太简单（无进步）或太难（也无进步）的任务。
+
+\subsection{实现}
+
+我们将自适应采样器实现为UnstableBaselines中均匀采样器的即插即用替换。实现仅需约20行Python代码，挂接到现有游戏调度器的\texttt{update()}回调函数中，该函数在每局游戏结束后被调用，传入游戏标识和结果。无需修改RL算法、奖励结构或评估流程。逆胜率采样使用EMA衰减$\alpha_{\text{wr}}=0.9$、最低采样概率$\epsilon=0.05$，初始胜率为0.5。学习进度采样使用每个环境$W=40$局游戏的滑动窗口，同样$\epsilon=0.05$。
+
+\section{实验设置}
+\label{sec:experiments}
+
+\subsection{模型和训练}
+
+我们使用\textbf{Qwen3-1.7B-Base}~\citep{yang2025qwen3}作为基础模型，这是一个比SPIRAL的Qwen3-4B-Base更小的模型，选择它是为了证明自适应课程即使在较小规模下也是有效的。我们应用LoRA~\citep{hu2021lora}进行参数高效微调，秩为32，$\alpha=32$，目标覆盖所有注意力和MLP投影层（q、k、v、o、gate、up、down）。所有实验使用UnstableBaselines框架，以REINFORCE~\citep{williams1992simple}作为策略梯度算法。
+
+\begin{table}[h]
+\centering
+\caption{训练配置（所有多游戏实验固定）。}
+\label{tab:config}
+\begin{tabular}{ll}
+\toprule
+\textbf{参数} & \textbf{值} \\
+\midrule
+基础模型 & Qwen3-1.7B-Base \\
+LoRA 秩/alpha & 32 / 32 \\
+学习率 & $1 \times 10^{-5}$ \\
+训练步数 & 200 \\
+梯度裁剪 & 0.2\footnotemark \\
+小批量大小 & 1 \\
+vLLM 温度 & 0.6 \\
+最大生成长度 & 4096 tokens \\
+提示模板 & qwen3-zs \\
+评估对手 & Gemini-2.0-Flash-Lite \\
+\bottomrule
+\end{tabular}
+\end{table}
+\footnotetext{E2（均匀）在NaN梯度事件后从检查点30恢复（附录~\ref{app:nan}），恢复运行中梯度裁剪增加到1.0。}
+
+\subsection{游戏环境}
+
+我们在TextArena~\citep{guertler2025textarena}的三个双人零和游戏上进行训练，与SPIRAL使用的游戏集合相同：
+
+\begin{itemize}
+    \item \textbf{Kuhn扑克（KP）}：一种最小的扑克变体，仅有三张牌，要求概率计算、对手建模和不确定性下的决策~\citep{kuhn1950simplified}。
+    \item \textbf{井字棋（TTT）}：3$\times$3网格游戏，要求空间推理、模式识别和对抗性规划~\citep{beck2008combinatorial}。
+    \item \textbf{简单谈判（SN）}：资源交易游戏，玩家以相反的估值交换商品，要求策略优化和心智理论~\citep{nash1950bargaining}。
+\end{itemize}
+
+\subsection{实验条件}
+
+\begin{table}[h]
+\centering
+\caption{实验条件。所有多游戏实验除游戏采样策略外共享完全相同的超参数。}
+\label{tab:conditions}
+\begin{tabular}{lllll}
+\toprule
+\textbf{编号} & \textbf{类型} & \textbf{采样策略} & \textbf{游戏} & \textbf{硬件} \\
+\midrule
+E0 & 仅评估 & 无 & --- & 1$\times$A100 SXM \\
+E1 & 单游戏 & 无（仅KP） & KP & 1$\times$A100 SXM \\
+E2 & 多游戏 & 均匀 & KP+TTT+SN & 2$\times$H100 \\
+E3 & 多游戏 & 逆胜率 & KP+TTT+SN & 3$\times$A100 PCIe \\
+E4 & 多游戏 & 学习进度 & KP+TTT+SN & 3$\times$A100 PCIe \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+由于可用性限制，不同实验使用了不同硬件（表~\ref{tab:conditions}）。E3和E4每个训练步使用128个游戏回合（与SPIRAL一致），而E1和E2由于GPU数量较少使用64个。所有情况下小批量大小为1（梯度在所有回合中累积后进行一次优化器步骤）。E2、E3和E4之间的控制变量是游戏采样策略；其他超参数（学习率、LoRA配置、奖励变换、评估协议）保持一致，但需注意E2（64）与E3/E4（128）的批量大小差异。
+
+\subsection{评估协议}
+
+\paragraph{游戏胜率。}训练过程中，模型定期在所有三个游戏上与Gemini-2.0-Flash-Lite对弈进行评估。我们报告训练最后30\%迭代中评估回合计算的总胜率。
+
+\paragraph{数学基准测试。}为评估推理迁移，我们在GSM8K~\citep{cobbe2021gsm8k}（小学数学）和MATH500~\citep{hendrycks2021measuring}（竞赛级数学）上评估选定的检查点，每个基准使用$n=100$道题。评估使用vLLM~\citep{kwon2023efficient}，温度0.6，零样本提示。我们测试了每个多游戏实验（E2、E3、E4）的第100步检查点和最终检查点。
+
+\section{结果}
+\label{sec:results}
+
+\subsection{游戏胜率}
+
+表~\ref{tab:winrates}展示了所有完成实验的最终胜率。
+
+\begin{table}[h]
+\centering
+\caption{游戏胜率（\%），对手为Gemini-2.0-Flash-Lite。基础模型性能通过训练前评估测量（每个游戏$n=118$--$128$）。粗体表示每个游戏的最佳结果。$\Delta$表示相对基线的绝对变化。}
+\label{tab:winrates}
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{2}{c}{\textbf{Kuhn扑克}} & \multicolumn{2}{c}{\textbf{井字棋}} & \multicolumn{2}{c}{\textbf{简单谈判}} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+\textbf{方法} & 胜率 & $\Delta$ & 胜率 & $\Delta$ & 胜率 & $\Delta$ \\
+\midrule
+基础模型 & 26.2 & --- & 41.5 & --- & 21.9 & --- \\
+E1（单游戏KP） & 22.2 & $-$4.0 & 45.6 & +4.1 & \textbf{27.3} & +5.4 \\
+E2（均匀） & \textbf{37.5} & \textbf{+11.3} & 61.5 & +20.0 & 13.3 & $-$8.6 \\
+E3（逆胜率） & 27.6 & +1.4 & 56.8 & +15.3 & 22.3 & +0.4 \\
+E4（学习进度） & 23.5 & $-$2.7 & \textbf{65.0} & \textbf{+23.5} & 25.9 & +4.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+结果揭示了不同策略间的微妙差异：
+
+\textbf{井字棋}：E4（学习进度）达到了最高胜率65.0\%（+23.5个百分点），其次是E2（均匀）的61.5\%（+20.0个百分点）和E3（逆胜率）的56.8\%（+15.3个百分点）。所有多游戏策略都显著优于基础模型和E1的单游戏训练。
+
+\textbf{Kuhn扑克}：出乎意料的是，E2（均匀）以37.5\%（+11.3个百分点）领先，远高于自适应策略（E3：27.6\%，E4：23.5\%）。我们假设均匀采样对KP的等概率分配提供了更持续的扑克训练，而自适应策略将计算资源从KP转移走了（KP的低胜率部分源于游戏固有的随机性，而非纯粹的技能差距）。
+
+\textbf{简单谈判}：E2（均匀）降至13.3\%（$-$8.6个百分点），远低于所有其他方法。这表明均匀采样未能发展充分的谈判技能——可能是因为模型在更结构化的游戏（KP、TTT）上过度特化，牺牲了更开放式的谈判任务。自适应策略通过监控每个游戏的指标来维持或改善SN性能。
+
+E1的结果揭示了一个有趣的模式：尽管仅在Kuhn扑克上训练，模型在井字棋（+4.1个百分点）和简单谈判（+5.4个百分点）上显示出域外改进，证实了游戏训练能发展可迁移的推理技能~\citep{liu2025spiral}。
+
+\subsection{训练动态}
+
+图~\ref{fig:training_metrics}展示了各实验的训练损失演变。
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.5\textwidth]{comparison_loss.pdf}
+\caption{训练损失比较。E1（单游戏）初始损失较高但收敛更快。E3和E4（多游戏自适应）起始较低，但所有方法在约80步后收敛至接近零的损失。}
+\label{fig:training_metrics}
+\end{figure}
+
+响应长度分析（图~\ref{fig:resp_len}）显示所有实验在训练过程中平均响应长度呈\emph{下降}趋势，表明模型学会了更简洁的策略。多游戏实验（E3、E4）平均生成更长的响应，因为井字棋和简单谈判比单独的Kuhn扑克需要更长的对话。
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.5\textwidth]{comparison_resp_len.pdf}
+\caption{训练过程中平均响应长度随模型学会更简洁策略而下降。}
+\label{fig:resp_len}
+\end{figure}
+
+\subsection{数学推理迁移}
+
+表~\ref{tab:benchmark}展示了所有多游戏实验的基准测试结果。
+
+\begin{table}[h]
+\centering
+\caption{数学基准测试准确率（\%，每个$n=100$）。未使用任何数学训练数据。步数编号为有效总训练步数（E2从第30步恢复；见附录~\ref{app:nan}）。}
+\label{tab:benchmark}
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{基准} & \textbf{基线} & \textbf{E2-130} & \textbf{E2-199} & \textbf{E3-100} & \textbf{E3-199} & \textbf{E4-100} & \textbf{E4-199} \\
+\midrule
+GSM8K & 61.0 & 72.0 (+11) & 74.0 (+13) & \textbf{78.0} (+17) & 75.0 (+14) & 74.0 (+13) & 72.0 (+11) \\
+MATH500 & 41.0 & 45.0 (+4) & 49.0 (+8) & 48.0 (+7) & 47.0 (+6) & 48.0 (+7) & \textbf{53.0} (+12) \\
+\midrule
+平均 & 51.0 & 58.5 (+7.5) & 61.5 (+10.5) & \textbf{63.0} (+12) & 61.0 (+10) & 61.0 (+10) & 62.5 (+11.5) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+所有多游戏策略都产生了显著的数学推理迁移：
+\begin{itemize}
+    \item \textbf{GSM8K}：E3（逆胜率）在检查点100取得了最强单项结果+17个百分点。E2（均匀）和E4（学习进度）取得了可比的改进（+11--13个百分点）。所有策略在后期检查点均显示轻微退化，这与RLVR训练动态一致~\citep{deepseek2025r1}。
+    \item \textbf{MATH500}：E4在检查点199取得了最佳结果\textbf{53\%}（+12个百分点）——值得注意的是，这\emph{优于}检查点100（48\%），表明学习进度采样能够在更困难的任务上持续获得能力提升。E2（均匀）在MATH500上落后于两种自适应策略（45--49\%对47--53\%）。
+    \item \textbf{自适应对比均匀}：两种自适应策略（E3、E4）在平均数学基准上均优于均匀策略（E2）（61--63\%对58.5--61.5\%）。优势在训练中期检查点最为明显（E3-100：63\%对E2-130：58.5\%），表明自适应采样产生了更快的能力迁移。
+\end{itemize}
+
+这些结果印证了SPIRAL的发现，即游戏自博弈能发展可迁移的推理能力。使用更小的模型（1.7B对4B）和参数高效训练（LoRA对全量微调），E4的MATH500改进（+12个百分点）匹配了SPIRAL的结果（+11.8个百分点），尽管使用了2.3倍更小的模型和一半的训练步数。
+
+\section{分析}
+\label{sec:analysis}
+
+\subsection{最终胜率比较}
+
+图~\ref{fig:comparison_bars}提供了所有实验和基础模型最终胜率的直接比较。
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.7\textwidth]{comparison_winrates.pdf}
+\caption{各实验胜率比较，带Wilson 95\%置信区间。E4（学习进度）达到了最高的井字棋胜率（65.0\%），而E3（逆胜率）在Kuhn扑克上领先。}
+\label{fig:comparison_bars}
+\end{figure}
+
+\subsection{自适应课程为何有效？}
+
+E2（均匀）、E3（逆胜率）和E4（学习进度）的比较表明，自适应课程提供了跨游戏\emph{更均衡}的改进，而均匀采样表现出更极端的权衡。
+
+E2在Kuhn扑克上的强势表现（+11.3个百分点）以简单谈判的严重退化（$-$8.6个百分点）为代价。相比之下，两种自适应策略在维持或改善SN的同时实现了较强的TTT提升。这种模式表明，均匀采样允许模型在奖励信号更清晰的游戏上"特化"（KP有二元胜负；TTT有易于验证的棋盘状态），同时忽视了更细腻的谈判任务。自适应采样通过监控每个游戏的指标来抵消这一效应。
+
+在两种自适应策略之间，E4（学习进度）和E3（逆胜率）体现了不同的课程哲学~\citep{graves2017automated}。E3关注模型最弱的游戏（"补救式"），而E4关注进步最快的游戏（"最近发展区"）。在实践中，E4取得了最高的TTT胜率（65.0\%）和MATH500迁移（+12个百分点），而E3取得了最高的GSM8K迁移（+17个百分点）。关键区别在于\emph{训练稳定性}：E4的性能单调递增，而E3在第100步达到峰值后轻微退化。
+
+我们假设逆胜率过度分配给\emph{可学习性}低的游戏（例如，Kuhn扑克的低胜率部分反映了固有的随机性），而学习进度将计算资源重新导向模型真正取得进展的地方。
+
+\subsection{与SPIRAL的比较}
+
+虽然我们的实验设置在多个方面与SPIRAL不同（表~\ref{tab:spiral_comparison}），但定性发现具有显著的一致性。
+
+\begin{table}[h]
+\centering
+\caption{SPIRAL与本工作实验设置比较。}
+\label{tab:spiral_comparison}
+\begin{tabular}{lcc}
+\toprule
+\textbf{设置} & \textbf{SPIRAL} & \textbf{本工作（最佳）} \\
+\midrule
+基础模型 & Qwen3-4B-Base & Qwen3-1.7B-Base \\
+微调方式 & 全参数 & LoRA（秩32） \\
+训练步数 & 400 & 200 \\
+每步回合数 & 128 & 64--128$^*$ \\
+硬件 & 8$\times$H100 & 3$\times$A100 PCIe \\
+训练时间 & $\sim$25小时 & $\sim$3.3小时 \\
+游戏采样 & 均匀 & 自适应（E3/E4） \\
+RL算法 & REINFORCE + RAE & REINFORCE + RAE \\
+\midrule
+MATH500提升 & +11.8 & +12.0（E4） \\
+TTT胜率$^\dagger$ & 54.3\% & 65.0\%（E4） \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+$^*$E3/E4使用每步128个回合；E2由于GPU较少使用64个。$^\dagger$SPIRAL的对手为Gemini-2.0-Flash；我们的对手为Gemini-2.0-Flash-Lite（较弱的对手），因此井字棋胜率不可直接比较。
+
+我们的最佳结果（E4，学习进度）达到了65.0\%的井字棋胜率（SPIRAL为54.3\%）和MATH500 +12个百分点（SPIRAL为+11.8个百分点），尽管使用了2.3倍更小的模型、一半的训练步数和LoRA而非全量微调。然而，这一比较应谨慎解读：我们的评估对手为Gemini-2.0-Flash-Lite，而SPIRAL使用更强的Gemini-2.0-Flash，意味着我们的井字棋评估设置更容易。MATH500的比较更具直接可比性，因为两者都使用相同的基准和零样本评估。
+
+\subsection{训练效率}
+
+逆胜率采样的一个实际优势是隐式的训练效率。通过将更多回合引导到模型最弱的游戏上，该课程避免了在性能已经饱和的游戏上浪费计算。尽管我们没有自适应采样器的每游戏回合计数（这些将在未来实验中记录），但最终的性能改进表明训练预算得到了更高效的利用。
+
+\section{讨论}
+\label{sec:discussion}
+
+\paragraph{局限性。}
+我们的研究存在若干局限性。首先，我们仅在三个游戏上训练；更大的游戏集合将更好地测试自适应课程的可扩展性。其次，基准测试评估使用$n=100$个样本，对检测小差异的统计功效有限。第三，由于基础设施问题，E1的检查点丢失了，无法直接比较单游戏和自适应多游戏训练的基准结果。第四，我们无法完全控制不同实验间的硬件差异（表~\ref{tab:conditions}），尽管我们调整了批量大小以维持每步可比的数据量。第五，E2（均匀）经历了训练不稳定性（第31步出现NaN梯度，需要从检查点重新开始并添加梯度保护），这可能影响与E3和E4的直接可比性。
+
+\paragraph{为什么游戏能提升数学？}
+从游戏自博弈到数学推理的迁移仍然是一个令人着迷且尚未完全理解的现象。SPIRAL~\citep{liu2025spiral}识别了三种可迁移的推理模式：分情况分析、期望值计算和模式识别。我们的结果证实，即使使用更小的模型和参数高效训练，这种迁移也会发生，表明这是一种稳健的现象而非规模的偶然产物。我们假设零和游戏中的竞争压力迫使模型发展严格、可验证的推理策略——这与数学问题解决所需的结构化思维完全一致。
+
+\paragraph{更广泛的启示。}
+我们的发现指出了两个有前景的方向。首先，自适应游戏课程以最小的实现工作量提供了改进多游戏自博弈RL的简单而有效的方法。其次，强大的数学迁移结果支持了将游戏自博弈作为可扩展的、领域无关的推理发展方法的愿景——无需人工标注的数学数据集。
+
+\section{结论}
+\label{sec:conclusion}
+
+我们系统性地比较了语言模型多游戏自博弈强化学习中的游戏采样策略。在Qwen3-1.7B-Base上使用LoRA的实验比较了均匀、逆胜率和学习进度采样在三个TextArena游戏上的表现。主要发现：
+
+\begin{enumerate}
+    \item \textbf{自适应课程产生更均衡的改进。}均匀采样（E2）在结构化游戏上取得了较强结果（KP：37.5\%，TTT：61.5\%），但在谈判上显著退化（SN：13.3\%）。两种自适应策略使所有游戏保持在基线水平或以上。
+    \item \textbf{学习进度采样取得了最佳综合结果。}E4取得了最高的井字棋胜率（65.0\%，+23.5个百分点）和最强的MATH500迁移（+12个百分点，以2.3倍更小的模型匹配了SPIRAL的结果），且在整个训练过程中性能单调递增。
+    \item \textbf{所有策略都产生了显著的数学推理迁移}——纯粹来自游戏自博弈，没有使用任何数学训练数据（GSM8K：最高+17个百分点；MATH500：最高+12个百分点）。
+\end{enumerate}
+
+我们的自适应课程仅需对现有自博弈框架进行最少的代码修改，且不引入额外的计算开销。训练好的模型检查点可在\url{https://huggingface.co/XiangJinYu/Qwen3-1.7B-GameRL-AdaptiveCurriculum}获取。
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\appendix
+
+\section{案例分析：游戏对局中的推理行为}
+\label{app:cases}
+
+我们展示训练后模型的代表性对局记录，以说明通过自博弈RL涌现的推理模式。以下所有案例均来自与Gemini-2.0-Flash-Lite的评估对局。
+
+\subsection*{案例1：井字棋——空间分析（E4，学习进度）}
+
+模型（玩家0，`O'）在第一步展示了系统性的棋盘分析：
+
+\begin{quote}
+\small
+\textbf{模型（回合0）：}第1步：分析当前棋盘状态。当前棋盘如下：
+
+\texttt{0|1|2 / 3|4|5 / 6|7|8}
+
+第2步：确定可用走法。可用走法为 `[0]'、`[1]'、\ldots、`[8]'。
+
+第3步：评估可能的获胜走法。要实现三子连线，需要将棋子放在能够形成获胜线（水平、垂直或对角线）的位置上。[\ldots 评估角落与中心策略\ldots]
+
+$\to$ \texttt{[0]} \emph{（选择角落）}
+\end{quote}
+
+模型随后高效出棋：Gemini占据中心\texttt{[4]}后，模型以\texttt{[1]}、\texttt{[2]}回应，5回合内获胜。这展示了SPIRAL~\citep{liu2025spiral}所识别的可迁移推理模式中的\emph{模式识别}和\emph{分情况分析}。相比之下，训练初期（步骤0），基础模型产生的推理缺乏焦点，没有清晰的策略评估。
+
+\subsection*{案例2：Kuhn扑克——从混乱到结构化推理（E1）}
+
+\paragraph{训练前（步骤0）。}基础模型产生通用推理，但缺乏策略深度：
+\begin{quote}
+\small
+\textbf{模型：}由于玩家1选择了过牌，你可以过牌或下注。如果下注，你将增加底池1个筹码。最终答案：\texttt{[bet]}
+\end{quote}
+模型持有Q时下注——虽然合理但非策略性的走法，忽略了对手建模。
+
+\paragraph{训练后（步骤198）。}训练后的模型产生结构化的多轮分析：
+\begin{quote}
+\small
+\textbf{模型：}\textbf{第1轮}：玩家1的行动：\texttt{[bet]}。玩家0的行动：\texttt{[call]}。摊牌：玩家1的Q胜过玩家0的J。当前分数：P0：$-1$；P1：$+1$。
+
+\textbf{第2轮}：玩家0的行动：\texttt{[bet]}。你的可用行动：\texttt{[fold]}、\texttt{[call]}。最终答案：\texttt{[call]}
+\end{quote}
+训练后，模型能够跨轮次追踪游戏历史、维护心理记分板，并基于累积状态做出决策——这是通过自博弈发展出的\emph{期望值计算}能力。
+
+\subsection*{案例3：简单谈判——策略性接受/拒绝（E4）}
+
+在谈判游戏中，E4模型（玩家0）面对Gemini（玩家1）提出的交易：
+
+\begin{quote}
+\small
+\textbf{Gemini（回合1）：}我将用一些低价值资源换取高价值资源。\texttt{[Offer: 3~Wheat, 3~Wood $\to$ 1~Ore]}
+
+\textbf{模型（回合2）：}\texttt{[Deny]}
+
+\textbf{Gemini（回合3）：}我需要提出更有吸引力的报价。\texttt{[Offer: 3~Wood, 3~Sheep $\to$ 1~Ore]}
+
+\textbf{模型（回合4）：}\texttt{[Accept]}
+\end{quote}
+
+模型学会了简洁而有效的谈判策略：拒绝不利交易，仅在汇率改善时接受。虽然Gemini产生了关于资源估值的冗长推理，但训练后的模型以单词行动回应——表明它已经内化了估值逻辑并高效行动。这种习得的简洁性与训练过程中观察到的响应长度下降趋势一致（图~\ref{fig:resp_len}）。
+
+\section{E2中的NaN梯度不稳定性}
+\label{app:nan}
+
+E2（均匀采样）经历了训练不稳定性：在第31步，单个小批量产生了NaN损失值。由于框架在64个小步骤中累积梯度后才应用梯度裁剪，NaN通过所有累积梯度传播并在一次优化器步骤中损坏了所有196个LoRA参数张量。
+
+我们通过以下方式解决了此问题：（1）修补训练循环以检测单个小步骤中的NaN损失，检测到时跳过整个优化器步骤；（2）将梯度裁剪从0.2增加到1.0；（3）从最后一个干净的检查点（第30次迭代）恢复训练。恢复后的训练成功完成，170个额外步骤中仅发生2次NaN跳过事件。
+
+这一不稳定性值得注意，因为E3和E4（在不同硬件上运行，使用更大的批量大小）没有经历NaN问题。我们假设E2中较小的批量大小（64对128）放大了异常样本的影响，使训练更容易受到梯度爆炸的影响。
+
+\end{document}

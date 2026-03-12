@@ -124,7 +124,7 @@ E4 (Learning Progress sampling) outperforms E3 (Inverse Win Rate) on TicTacToe:
 - `./` (root): E3 Inverse Win Rate ckpt-199
 - `e2-uniform/`: E2 Uniform ckpt-169 (step 199 effective)
 - `e4-learning-progress/`: E4 Learning Progress ckpt-199
-- HF token: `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` (last verified working 2026-03-12)
+- HF token: (redacted, see local env)
 
 ## Analysis Notes
 
