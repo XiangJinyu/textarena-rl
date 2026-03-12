@@ -107,7 +107,7 @@ Built on:
 ```bibtex
 @article{adaptive-game-curriculum-2026,
   title={Adaptive Game Curriculum for Multi-Turn Self-Play Reinforcement Learning in Language Models},
-  author={Anonymous},
+  author={Xiang, Jinyu},
   year={2026}
 }
 ```
