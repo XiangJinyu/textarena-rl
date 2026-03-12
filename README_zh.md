@@ -2,6 +2,8 @@
 
 [English](README.md)
 
+> 本项目由向劲宇与他自己开发的 [OpenResearch Agent](https://xiangjinyu.github.io/open-research/) 共同完成——该 AI 研究 Agent 参与了实验设计、代码编写、结果分析与论文撰写的全过程。
+
 通过竞争性文字游戏训练语言模型推理，采用**自适应游戏课程**根据模型表现动态选择训练游戏。
 
 ## 核心结果

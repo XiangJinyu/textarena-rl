@@ -2,6 +2,8 @@
 
 [中文版](README_zh.md)
 
+> This project was conceived and executed by Jinyu Xiang together with [OpenResearch Agent](https://xiangjinyu.github.io/open-research/) — an AI research agent built by Jinyu Xiang that co-designed experiments, wrote code, ran analyses, and co-authored the paper.
+
 Training language models to reason through competitive text games, with **adaptive game curriculum** that dynamically selects which game to train on based on model performance.
 
 ## Key Results
